@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>整类单词配对记忆</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{background:#f5f7fa;min-height:100vh;padding:6px;}
+        .word-item{
+            transition:0.15s;
+            border:2px solid #ddd;
+            display:flex;
+            flex-direction:column;
+            justify-content:center;
+            align-items:center;
+            min-height:32px;
+            cursor:pointer;
+            padding:1px;
+        }
+        .word-item:hover{border-color:#3b82f6;}
+        .error-border{border-color:#ef4444 !important;}
+        .selected{border-color:#2563eb;background:#eff6ff;}
+        .finished{border-color:#16a34a;background:#f0fdf4;color:#16a34a;pointer-events:none;opacity:0.75;}
+        .phonetic{font-size:0.45rem;color:#666;line-height:1;margin-top:0px;}
+        .hint-box{margin:6px 0;padding:6px;border-radius:5px;background:#fff;border:1px solid #eee;text-align:center;min-height:52px;line-height:1.3;font-size:13px;}
+        .error{color:#ef4444;}
+        .correct{color:#16a34a;}
+        select{
+            font-size:12px;
+            padding:3px 6px;
+            border-radius:4px;
+            border:1px solid #ccc;
+            outline:none;
+        }
+        .btn-extra{
+            font-size:12px;
+            padding:4px 8px;
+            border-radius:4px;
+            border:none;
+            cursor:pointer;
+            margin:0 3px;
+        }
+        .btn-wrong{
+            background:#f87171;
+            color:white;
+        }
+        .btn-clearWrong{
+            background:#9ca3af;
+            color:#fff;
+        }
+        .btn-backMain{
+            background:#3b82f6;
+            color:#fff;
+        }
+    </style>
+</head>
+<body>
+    <div class="max-w-3xl mx-auto">
+        <h2 class="text-center text-base font-bold text-gray-700 mb-1">单词整类闯关练习</h2>
+        
+        <!-- 类别下拉选择 -->
+        <div class="flex justify-center mb-2">
+            <select id="cateSelect">
+            </select>
+        </div>
+
+        <div class="flex justify-between items-center mb-1 flex-wrap gap-1 text-xs">
+            <span class="bg-blue-500 text-white px-2 py-0.5 rounded" id="cateName">当前：人称人物类</span>
+            <span class="text-gray-600">完成：<span id="doneNum">0</span> / <span id="totalNum">0</span> ｜错题总数：<span id="wrongTotal" class="text-red-500">0</span></span>
+            <div class="flex items-center gap-1">
+                <!-- 新增：返回主系统按钮，仅在错题模式时会显眼地提示 -->
+                <button onclick="quitWrongMode()" id="backMainBtn" class="btn-extra btn-backMain hidden">返回主系统</button>
+                <button onclick="resetCurrent()" class="px-2 py-0.5 bg-gray-500 text-white rounded text-xs">重练本类</button>
+                <button onclick="goWrongMode()" class="btn-extra btn-wrong">错题训练</button>
+                <button onclick="clearAllWrong()" class="btn-extra btn-clearWrong">清空全部错题</button>
+            </div>
+        </div>
+
+        <div class="hint-box" id="hintBox">可先选英文或先选中文，再配对对应内容</div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2 my-2">
+            <div class="bg-white p-2 rounded-lg shadow">
+                <h3 class="text-center font-medium mb-1 text-gray-600 text-xs">英文单词（点击发音）</h3>
+                <div id="enWrap" class="grid grid-cols-3 gap-1"></div>
+            </div>
+            <div class="bg-white p-2 rounded-lg shadow">
+                <h3 class="text-center font-medium mb-1 text-gray-600 text-xs">中文释义</h3>
+                <div id="zhWrap" class="grid grid-cols-3 gap-1"></div>
+            </div>
+        </div>
+        <p class="text-center text-xs text-gray-500">规则：单词只要答错一次，永久记录为错题，答对也不会取消错题标记</p>
+    </div>
+
+<script>
+const categoryList = [
+    {
+        name:"人称人物类",
+        words:[
+            {en:"I",zh:"我",phon:"/aɪ/"},
+            {en:"you",zh:"你",phon:"/juː/"},
+            {en:"he",zh:"他",phon:"/hiː/"},
+            {en:"she",zh:"她",phon:"/ʃiː/"},
+            {en:"it",zh:"它",phon:"/ɪt/"},
+            {en:"we",zh:"我们",phon:"/wiː/"},
+            {en:"they",zh:"他们",phon:"/ðeɪ/"},
+            {en:"myself",zh:"自己",phon:"/maɪˈself/"},
+            {en:"other",zh:"别人",phon:"/ˈʌðə/"},
+            {en:"people",zh:"人们",phon:"/ˈpiːpl/"},
+            {en:"family",zh:"家人",phon:"/ˈfæməli/"},
+            {en:"friend",zh:"朋友",phon:"/frend/"},
+            {en:"old",zh:"老人",phon:"/əʊld/"},
+            {en:"kid",zh:"小孩",phon:"/kɪd/"},
+            {en:"man",zh:"男人",phon:"/mæn/"},
+            {en:"woman",zh:"女人",phon:"/ˈwʊmən/"},
+            {en:"host",zh:"主人",phon:"/həʊst/"},
+            {en:"guest",zh:"客人",phon:"/ɡest/"}
+        ]
+    },
+    {
+        name:"时间时节类",
+        words:[
+            {en:"today",zh:"今天",phon:"/təˈdeɪ/"},
+            {en:"tomorrow",zh:"明天",phon:"/təˈmɒrəʊ/"},
+            {en:"yesterday",zh:"昨天",phon:"/ˈjestədeɪ/"},
+            {en:"morning",zh:"早上",phon:"/ˈmɔːnɪŋ/"},
+            {en:"noon",zh:"中午",phon:"/nuːn/"},
+            {en:"evening",zh:"傍晚",phon:"/ˈiːvnɪŋ/"},
+            {en:"night",zh:"夜晚",phon:"/naɪt/"},
+            {en:"spring",zh:"春天",phon:"/sprɪŋ/"},
+            {en:"summer",zh:"夏天",phon:"/ˈsʌmə/"},
+            {en:"autumn",zh:"秋天",phon:"/ˈɔːtəm/"},
+            {en:"winter",zh:"冬天",phon:"/ˈwɪntə/"},
+            {en:"year",zh:"年",phon:"/jɪə/"},
+            {en:"month",zh:"月",phon:"/ʌnθ/"},
+            {en:"day",zh:"日",phon:"/deɪ/"},
+            {en:"hour",zh:"小时",phon:"/ˈaʊə/"},
+            {en:"now",zh:"现在",phon:"/naʊ/"},
+            {en:"later",zh:"以后",phon:"/ˈleɪtə/"},
+            {en:"past",zh:"从前",phon:"/pɑːst/"},
+            {en:"everyday",zh:"每天",phon:"/ˈevrideɪ/"},
+            {en:"sometimes",zh:"有时",phon:"/ˈsʌmtaɪmz/"},
+            {en:"soon",zh:"立刻",phon:"/suːn/"},
+            {en:"long",zh:"长久",phon:"/lɒŋ/"}
+        ]
+    },
+    {
+        name:"方位地点类",
+        words:[
+            {en:"up",zh:"上",phon:"/ʌp/"},
+            {en:"down",zh:"下",phon:"/daʊn/"},
+            {en:"left",zh:"左",phon:"/left/"},
+            {en:"right",zh:"右",phon:"/raɪt/"},
+            {en:"front",zh:"前",phon:"/frʌnt/"},
+            {en:"back",zh:"后",phon:"/bæk/"},
+            {en:"inside",zh:"里面",phon:"/ˌɪnˈsaɪd/"},
+            {en:"outside",zh:"外面",phon:"/ˌaʊtˈsaɪd/"},
+            {en:"middle",zh:"中间",phon:"/ˈmɪdl/"},
+            {en:"side",zh:"旁边",phon:"/saɪd/"},
+            {en:"far",zh:"远",phon:"/fɑː/"},
+            {en:"near",zh:"近",phon:"/nɪə/"},
+            {en:"east",zh:"东",phon:"/iːst/"},
+            {en:"west",zh:"西",phon:"/west/"},
+            {en:"south",zh:"南",phon:"/saʊθ/"},
+            {en:"north",zh:"北",phon:"/nɔːθ/"},
+            {en:"here",zh:"这里",phon:"/hɪə/"},
+            {en:"there",zh:"那里",phon:"/ðeə/"},
+            {en:"high",zh:"高处",phon:"/haɪ/"},
+            {en:"low",zh:"低处",phon:"/ləʊ/"}
+        ]
+    },
+    {
+        name:"自然事物类",
+        words:[
+            {en:"sky",zh:"天空",phon:"/skaɪ/"},
+            {en:"ground",zh:"大地",phon:"/ɡraʊnd/"},
+            {en:"sun",zh:"太阳",phon:"/sʌn/"},
+            {en:"moon",zh:"月亮",phon:"/muːn/"},
+            {en:"star",zh:"星星",phon:"/stɑː/"},
+            {en:"wind",zh:"风",phon:"/wɪnd/"},
+            {en:"rain",zh:"雨",phon:"/reɪn/"},
+            {en:"cloud",zh:"云",phon:"/klaʊd/"},
+            {en:"hill",zh:"山",phon:"/hɪl/"},
+            {en:"water",zh:"水",phon:"/ˈwɔːtə/"},
+            {en:"fire",zh:"火",phon:"/ˈfaɪə/"},
+            {en:"soil",zh:"土",phon:"/sɔɪl/"},
+            {en:"stone",zh:"石头",phon:"/stəʊn/"},
+            {en:"tree",zh:"树木",phon:"/triː/"},
+            {en:"flower",zh:"花",phon:"/ˈflaʊə/"},
+            {en:"grass",zh:"草",phon:"/ɡrɑːs/"},
+            {en:"animal",zh:"动物",phon:"/ˈænɪml/"},
+            {en:"plant",zh:"植物",phon:"/plɑːnt/"},
+            {en:"light",zh:"光",phon:"/laɪt/"},
+            {en:"air",zh:"空气",phon:"/eə/"},
+            {en:"shadow",zh:"影子",phon:"/ˈʃædəʊ/"},
+            {en:"sound",zh:"声音",phon:"/saʊnd/"},
+            {en:"smell",zh:"气味",phon:"/smel/"},
+            {en:"river",zh:"河流",phon:"/ˈrɪvə/"},
+            {en:"sea",zh:"大海",phon:"/siː/"}
+        ]
+    },
+    {
+        name:"身体部位类",
+        words:[
+            {en:"head",zh:"头",phon:"/hed/"},
+            {en:"eye",zh:"眼睛",phon:"/aɪ/"},
+            {en:"ear",zh:"耳朵",phon:"/ɪə/"},
+            {en:"mouth",zh:"嘴巴",phon:"/maʊθ/"},
+            {en:"nose",zh:"鼻子",phon:"/nəʊz/"},
+            {en:"hand",zh:"手",phon:"/hænd/"},
+            {en:"foot",zh:"脚",phon:"/fʊt/"},
+            {en:"heart",zh:"心",phon:"/hɑːt/"},
+            {en:"face",zh:"脸",phon:"/feɪs/"},
+            {en:"body",zh:"身体",phon:"/ˈbɒdi/"},
+            {en:"bone",zh:"骨头",phon:"/bəʊn/"},
+            {en:"meat",zh:"肉",phon:"/miːt/"},
+            {en:"blood",zh:"血",phon:"/blʌd/"},
+            {en:"skin",zh:"皮肤",phon:"/skɪn/"},
+            {en:"hair",zh:"头发",phon:"/heə/"},
+            {en:"strength",zh:"力气",phon:"/streŋθ/"},
+            {en:"spirit",zh:"精神",phon:"/ˈspɪrɪt/"},
+            {en:"pain",zh:"疼痛",phon:"/peɪn/"},
+            {en:"comfortable",zh:"舒服",phon:"/ˈkʌmftəbl/"},
+            {en:"tired",zh:"劳累",phon:"/ˈtaɪəd/"}
+        ]
+    },
+    {
+        name:"饮食食物类",
+        words:[
+            {en:"rice",zh:"米饭",phon:"/raɪs/"},
+            {en:"food",zh:"饭菜",phon:"/fuːd/"},
+            {en:"meat",zh:"肉",phon:"/miːt/"},
+            {en:"egg",zh:"鸡蛋",phon:"/eɡ/"},
+            {en:"fish",zh:"鱼",phon:"/fɪʃ/"},
+            {en:"noodle",zh:"面条",phon:"/ˈnuːdl/"},
+            {en:"oil",zh:"油",phon:"/ɔɪl/"},
+            {en:"salt",zh:"盐",phon:"/sɔːlt/"},
+            {en:"sugar",zh:"糖",phon:"/ˈʃʊɡə/"},
+            {en:"tea",zh:"茶",phon:"/tiː/"},
+            {en:"drink",zh:"酒水",phon:"/drɪŋk/"},
+            {en:"soup",zh:"汤",phon:"/suːp/"},
+            {en:"fruit",zh:"水果",phon:"/fruːt/"},
+            {en:"snack",zh:"零食",phon:"/snæk/"},
+            {en:"hungry",zh:"饿",phon:"/ˈhʌŋɡri/"},
+            {en:"full",zh:"饱",phon:"/fʊl/"},
+            {en:"thirsty",zh:"渴",phon:"/ˈθɜːsti/"},
+            {en:"sweet",zh:"甜",phon:"/swiːt/"},
+            {en:"salty",zh:"咸",phon:"/ˈsɔːlti/"},
+            {en:"spicy",zh:"辣",phon:"/ˈspaɪsi/"},
+            {en:"fragrant",zh:"香",phon:"/ˈfreɪɡrənt/"},
+            {en:"cook",zh:"做饭",phon:"/kʊk/"},
+            {en:"eat",zh:"吃饭",phon:"/iːt/"},
+            {en:"drink water",zh:"喝水",phon:"/drɪŋk ˈwɔːtə/"},
+            {en:"meal",zh:"一餐",phon:"/miːl/"},
+            {en:"tableware",zh:"餐具",phon:"/ˈteɪblweə/"},
+            {en:"vegetable",zh:"蔬菜",phon:"/ˈvedʒtəbl/"},
+            {en:"milk",zh:"牛奶",phon:"/mɪlk/"}
+        ]
+    },
+    {
+        name:"家居用品类",
+        words:[
+            {en:"home",zh:"家",phon:"/həʊm/"},
+            {en:"house",zh:"房子",phon:"/haʊs/"},
+            {en:"door",zh:"门",phon:"/dɔː/"},
+            {en:"window",zh:"窗户",phon:"/ˈwɪndəʊ/"},
+            {en:"bed",zh:"床",phon:"/bed/"},
+            {en:"desk",zh:"桌子",phon:"/desk/"},
+            {en:"chair",zh:"椅子",phon:"/tʃeə/"},
+            {en:"lamp",zh:"灯",phon:"/læmp/"},
+            {en:"pot",zh:"锅",phon:"/pɒt/"},
+            {en:"bowl",zh:"碗",phon:"/bəʊl/"},
+            {en:"basin",zh:"盆子",phon:"/ˈbeɪsn/"},
+            {en:"kettle",zh:"水壶",phon:"/ˈketl/"},
+            {en:"clothes",zh:"衣服",phon:"/kləʊðz/"},
+            {en:"shoe",zh:"鞋子",phon:"/ʃuː/"},
+            {en:"hat",zh:"帽子",phon:"/hæt/"},
+            {en:"bag",zh:"包包",phon:"/bæɡ/"},
+            {en:"car",zh:"车子",phon:"/kɑː/"},
+            {en:"road",zh:"道路",phon:"/rəʊd/"},
+            {en:"bridge",zh:"桥",phon:"/brɪdʒ/"},
+            {en:"shop",zh:"店铺",phon:"/ʃɒp/"},
+            {en:"building",zh:"楼房",phon:"/ˈbɪldɪŋ/"},
+            {en:"wall",zh:"墙壁",phon:"/wɔːl/"},
+            {en:"stair",zh:"楼梯",phon:"/steə/"},
+            {en:"electric",zh:"电器",phon:"/ɪˈlektrɪk/"},
+            {en:"thing",zh:"杂物",phon:"/θɪŋ/"},
+            {en:"key",zh:"钥匙",phon:"/kiː/"},
+            {en:"kitchen",zh:"厨房",phon:"/ˈkɪtʃɪn/"},
+            {en:"living room",zh:"客厅",phon:"/ˈlɪvɪŋ ruːm/"},
+            {en:"phone",zh:"手机",phon:"/fəʊn/"},
+            {en:"money",zh:"钱",phon:"/ˈmʌni/"}
+        ]
+    },
+    {
+        name:"常用动作类",
+        words:[
+            {en:"walk",zh:"走",phon:"/wɔːk/"},
+            {en:"run",zh:"跑",phon:"/rʌn/"},
+            {en:"jump",zh:"跳",phon:"/dʒʌmp/"},
+            {en:"sit",zh:"坐",phon:"/sɪt/"},
+            {en:"stand",zh:"站",phon:"/stænd/"},
+            {en:"lie",zh:"躺",phon:"/laɪ/"},
+            {en:"sleep",zh:"睡觉",phon:"/sliːp/"},
+            {en:"wake",zh:"醒来",phon:"/weɪk/"},
+            {en:"look",zh:"看",phon:"/lʊk/"},
+            {en:"listen",zh:"听",phon:"/ˈlɪsn/"},
+            {en:"speak",zh:"说",phon:"/spiːk/"},
+            {en:"read",zh:"读",phon:"/riːd/"},
+            {en:"write",zh:"写",phon:"/raɪt/"},
+            {en:"ask",zh:"问",phon:"/ɑːsk/"},
+            {en:"answer",zh:"答",phon:"/ˈɑːnsə/"},
+            {en:"laugh",zh:"笑",phon:"/lɑːf/"},
+            {en:"cry",zh:"哭",phon:"/kraɪ/"},
+            {en:"take",zh:"拿",phon:"/teɪk/"},
+            {en:"put",zh:"放",phon:"/pʊt/"},
+            {en:"open",zh:"打开",phon:"/ˈəʊpən/"},
+            {en:"close",zh:"关闭",phon:"/kləʊz/"},
+            {en:"come",zh:"来",phon:"/kʌm/"},
+            {en:"go",zh:"去",phon:"/ɡəʊ/"},
+            {en:"buy",zh:"买",phon:"/baɪ/"},
+            {en:"sell",zh:"卖",phon:"/sel/"},
+            {en:"send",zh:"送",phon:"/send/"},
+            {en:"receive",zh:"收",phon:"/rɪˈsiːv/"},
+            {en:"borrow",zh:"借",phon:"/ˈbɒrəʊ/"}
+        ]
+    }
+];
+
+const saveKey = "wordMatchSave";
+const wrongKey = "wordWrongList";
+
+let nowCate = 0;
+let finishSet = new Set();
+let wrongSet = new Set();
+let selectType = null; // en / zh
+let selectValue = null;
+let cacheEnList = [];
+let cacheZhList = [];
+let hasWrongAnswer = false;
+let isWrongMode = false; // 是否错题模式
+
+const synth = window.speechSynthesis;
+function speakWord(text){
+    if(!synth) return;
+    synth.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US';
+    u.rate = 0.9;
+    u.pitch = 1;
+    u.volume = 1;
+    synth.speak(u);
+}
+
+// 加载分类下拉框
+function initSelectOption(){
+    let sel = document.getElementById("cateSelect");
+    sel.innerHTML = "";
+    categoryList.forEach((item,idx)=>{
+        let opt = document.createElement("option");
+        opt.value = idx;
+        opt.innerText = item.name;
+        sel.appendChild(opt);
+    })
+    sel.value = nowCate;
+    sel.onchange = function(){
+        isWrongMode = false;
+        nowCate = parseInt(this.value);
+        resetCurrent();
+    }
+}
+
+//加载本地储存 包含错题数据
+function loadSave(){
+    let data = localStorage.getItem(saveKey);
+    if(data){
+        let obj = JSON.parse(data);
+        nowCate = obj.cate || 0;
+        finishSet = new Set(obj.finish || []);
+    }
+    //读取错题库
+    let wrongData = localStorage.getItem(wrongKey);
+    if(wrongData){
+        wrongSet = new Set(JSON.parse(wrongData));
+    }
+    updateWrongNum();
+}
+
+//更新错题数量显示
+function updateWrongNum(){
+    document.getElementById("wrongTotal").innerText = wrongSet.size;
+}
+
+//保存普通进度+错题数据
+function saveData(){
+    let obj = {
+        cate:nowCate,
+        finish:Array.from(finishSet)
+    };
+    localStorage.setItem(saveKey,JSON.stringify(obj));
+    localStorage.setItem(wrongKey,JSON.stringify(Array.from(wrongSet)));
+    updateWrongNum();
+}
+
+//清空全部错题
+function clearAllWrong(){
+    wrongSet.clear();
+    saveData();
+    document.getElementById("hintBox").innerHTML = "<span class='correct'>已清空所有错题记录</span>";
+    if(isWrongMode){
+        quitWrongMode();
+    }
+}
+
+//初始化打乱数组
+function initFixedOrder(){
+    let cate = categoryList[nowCate];
+    cacheEnList = [...cate.words].sort(()=>Math.random()-0.5);
+    cacheZhList = [...cate.words].sort(()=>Math.random()-0.5);
+    hasWrongAnswer = false;
+    selectType = null;
+    selectValue = null;
+}
+
+//进入错题训练模式
+function goWrongMode(){
+    if(wrongSet.size <= 0){
+        document.getElementById("hintBox").innerHTML = "<span class='error'>暂无错题，正常做题才会收集错题</span>";
+        return;
+    }
+    
+    finishSet.clear(); 
+    isWrongMode = true;
+    hasWrongAnswer = false;
+    selectType = null;
+    selectValue = null;
+    
+    // 筛选全部错题单词
+    let allWrongWords = [];
+    categoryList.forEach(cate=>{
+        cate.words.forEach(w=>{
+            if(wrongSet.has(w.en)) allWrongWords.push(w);
+        })
+    })
+    cacheEnList = [...allWrongWords].sort(()=>Math.random()-0.5);
+    cacheZhList = [...allWrongWords].sort(()=>Math.random()-0.5);
+    document.getElementById("cateName").innerText = "当前：错题专项训练";
+    
+    // 显示返回主系统按钮
+    document.getElementById("backMainBtn").classList.remove("hidden");
+    
+    render();
+}
+
+// 【新增核心功能】：主动退出错题模式，安全回归主系统
+function quitWrongMode(){
+    isWrongMode = false;
+    document.getElementById("backMainBtn").classList.add("hidden");
+    // 恢复成原先主系统关卡中已经记录并保存完的进度
+    let data = localStorage.getItem(saveKey);
+    if(data){
+        let obj = JSON.parse(data);
+        finishSet = new Set(obj.finish || []);
+    } else {
+        finishSet.clear();
+    }
+    initFixedOrder();
+    render();
+    document.getElementById("hintBox").innerHTML = "<span class='correct'>已回到主系统闯关练习</span>";
+}
+
+function render(){
+    let cate = categoryList[nowCate];
+    let words = isWrongMode ? cacheEnList : cate.words;
+    let total = words.length;
+    let done = finishSet.size;
+    if(!isWrongMode){
+        document.getElementById("cateName").innerText = "当前："+cate.name;
+        document.getElementById("cateSelect").value = nowCate;
+        document.getElementById("backMainBtn").classList.add("hidden");
+    } else {
+        document.getElementById("backMainBtn").classList.remove("hidden");
+    }
+    document.getElementById("doneNum").innerText = done;
+    document.getElementById("totalNum").innerText = total;
+
+    let enArr = cacheEnList;
+    let zhArr = cacheZhList;
+
+    let enWrap = document.getElementById("enWrap");
+    enWrap.innerHTML = "";
+    enArr.forEach(w=>{
+        let div = document.createElement("div");
+        div.className = "word-item rounded text-xs";
+        if(finishSet.has(w.en)) div.classList.add("finished");
+        if(selectType === 'en' && selectValue === w.en) div.classList.add("selected");
+        div.innerHTML = `<div>${w.en}</div><div class="phonetic">${w.phon}</div>`;
+        div.dataset.en = w.en;
+
+        if(!finishSet.has(w.en)){
+            div.onclick = function(){
+                speakWord(w.en);
+                if(selectType === 'en' && selectValue === w.en){
+                    selectType = null;
+                    selectValue = null;
+                    render();
+                    document.getElementById("hintBox").innerText = "已取消选中";
+                    return;
+                }
+
+                if(selectType === 'zh'){
+                    checkMatch(w.en, selectValue, this);
+                }else{
+                    selectType = 'en';
+                    selectValue = w.en;
+                    render();
+                    document.getElementById("hintBox").innerText = "已选英文，请点击对应中文配对";
+                }
+            }
+        }
+        enWrap.appendChild(div);
+    });
+
+    let zhWrap = document.getElementById("zhWrap");
+    zhWrap.innerHTML = "";
+    zhArr.forEach(w=>{
+        let div = document.createElement("div");
+        div.className = "word-item rounded text-xs";
+        if(finishSet.has(w.en)) div.classList.add("finished");
+        if(selectType === 'zh' && selectValue === w.en) div.classList.add("selected");
+        div.innerText = w.zh;
+        div.dataset.zh = w.zh;
+        div.dataset.en = w.en;
+
+        if(!finishSet.has(w.en)){
+            div.onclick = function(){
+                if(selectType === 'zh' && selectValue === w.en){
+                    selectType = null;
+                    selectValue = null;
+                    render();
+                    document.getElementById("hintBox").innerText = "已取消选中";
+                    return;
+                }
+
+                let currEn = this.dataset.en;
+                if(selectType === 'en'){
+                    checkMatch(selectValue, currEn, this);
+                }else{
+                    selectType = 'zh';
+                    selectValue = currEn;
+                    render();
+                    document.getElementById("hintBox").innerText = "已选中文，请点击对应英文配对";
+                }
+            }
+        }
+        zhWrap.appendChild(div);
+    });
+
+    if(done === total && total > 0){
+        setTimeout(()=>{
+            if(isWrongMode){
+                finishSet.clear();
+                goWrongMode(); 
+                return;
+            }
+            
+            if(hasWrongAnswer){
+                finishSet.clear();
+                initFixedOrder();
+                render();
+                document.getElementById("hintBox").innerHTML = "<span class='error'>本轮存在错题，已自动开启本关复习，直到全对通关！</span>";
+            }else{
+                nowCate++;
+                finishSet.clear();
+                selectType = null;
+                selectValue = null;
+                if(nowCate >= categoryList.length) nowCate = 0;
+                saveData();
+                initFixedOrder();
+                render();
+                document.getElementById("hintBox").innerHTML = "<span class='correct'>太棒了！全对通关，自动进入下一关！</span>";
+            }
+        },1200);
+    }
+}
+
+function checkMatch(selEn, realEn, clickDom){
+    let rightWord = categoryList.flatMap(c=>c.words).find(x=>x.en === selEn);
+    let hint = document.getElementById("hintBox");
+
+    if(selEn === realEn){
+        finishSet.add(selEn);
+        hint.innerHTML = "<span class='correct'>✅ 配对正确</span>";
+        selectType = null;
+        selectValue = null;
+        saveData();
+        render();
+    }else{
+        hasWrongAnswer = true;
+        wrongSet.add(selEn);
+        
+        document.querySelectorAll('.word-item').forEach(el => el.classList.remove('error-border'));
+        clickDom.classList.add("error-border");
+        
+        hint.innerHTML = `<span class='error'>❌ 配对错误</span><br>正确：${rightWord.en} ${rightWord.phon} — ${rightWord.zh}`;
+        
+        saveData();
+        updateWrongNum();
+    }
+}
+
+function resetCurrent(){
+    finishSet.clear();
+    selectType = null;
+    selectValue = null;
+    
+    if(isWrongMode){
+        goWrongMode();
+    } else {
+        initFixedOrder();
+        saveData();
+        render(); 
+    }
+    document.getElementById("hintBox").innerHTML = "<span class='correct'>已重置本轮，请重新开始配对</span>";
+}
+
+//初始化全部
+loadSave();
+initSelectOption();
+initFixedOrder();
+render();
+</script>
+</body>
+</html>
