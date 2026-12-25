@@ -33,7 +33,6 @@ function saveData() {
 
 
 
-// 更新总分数的值函数
 function 更新总分数的值() {
         document.getElementById('总分数').innerText = 答对总分数.toFixed(0);  // 将总分数更新到页面上
 
@@ -444,6 +443,11 @@ document.getElementById("听写按钮").addEventListener("click", function () {
 
 // 显示当前根
 function 显示当前根() {
+        if (!根队列 || !根队列.length) return;
+        // 切换练习内容（双拼/字根/全表…）时，进度索引可能超出新队列长度，越界就先回到第一题
+        if (当前索引 < 0 || 当前索引 >= 根队列.length) {
+                当前索引 = 0;
+        }
         let 当前根显示 = document.getElementById("当前根显示");
         // 判断动画标记是否被设置，如果设置则不执行动画
         if (动画标记) {
