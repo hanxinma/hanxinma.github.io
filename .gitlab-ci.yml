@@ -3,7 +3,7 @@ pages:
   script:
     - rm -rf public               # 先清理旧目录 
     - mkdir public 
-    - find . -maxdepth 1 -not -name 'public' -exec cp -r {} public/ \;  # 安全复制 
+    - find . -mindepth 1 -maxdepth 1 -not -name 'public' -not -name '.git' -not -name '.gitlab-ci*' -exec cp -r {} public/ \;  # 安全复制（不带上 .git 和本配置文件）
   artifacts:
     paths:
       - public 
