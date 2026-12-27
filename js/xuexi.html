@@ -5,194 +5,1141 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>自然双拼小鹤双拼训练程序</title>
+    <title>汉心快打 · 快速轻松学习</title>
     <link rel="stylesheet" type="text/css" href="longyangshi.css">
+    <style>
+        /* ============================================================
+           汉心快打学习页：一条竖着往下走的学习路径（1 必学 → 2 必学 → 3 选学）
+           颜色都取成变量，站内 iframe 会用外层主题覆盖成对应深浅色
+           ============================================================ */
+        :root {
+            --lp-card: #ffffff;
+            --lp-line: rgba(37, 99, 235, .14);
+            --lp-line-soft: rgba(15, 23, 42, .08);
+            --lp-text: #0b1730;
+            --lp-text2: #3b4b68;
+            --lp-text3: #6d7d99;
+            --lp-brand: #1d4ed8;
+            --lp-brand2: #2563eb;
+            --lp-soft: rgba(37, 99, 235, .08);
+            --lp-input: #ffffff;
+            --lp-opt: #7b8aa3;
+        }
 
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 16px 14px 40px;
+            background: radial-gradient(1100px 380px at 50% -140px, rgba(37, 99, 235, .10), transparent 70%), #f5f7fb;
+            color: var(--lp-text);
+            font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+            text-align: left;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .容器.lp {
+            max-width: 840px;
+            margin: 0 auto;
+            padding: 0;
+            background: transparent;
+            box-shadow: none;
+            border-radius: 0;
+            text-align: left;
+        }
+
+        /* ---------- 顶部 ---------- */
+        .lp-hero { text-align: center; padding: 4px 2px 0; }
+
+        .lp-kicker {
+            margin: 0 0 9px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: .2em;
+            color: var(--lp-brand);
+        }
+
+        .lp-hero h1 {
+            margin: 0;
+            font-size: clamp(21px, 3.4vw, 27px);
+            line-height: 1.36;
+            font-weight: 800;
+            color: var(--lp-text);
+        }
+
+        .lp-hero h1 .lp-nb {
+            white-space: nowrap;
+        }
+
+        .lp-lead {
+            margin: 10px auto 0;
+            max-width: 540px;
+            font-size: 13.5px;
+            line-height: 1.75;
+            color: var(--lp-text2);
+        }
+
+        .lp-facts {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin: 14px 0 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .lp-facts li {
+            padding: 5px 12px;
+            border-radius: 999px;
+            border: 1px solid var(--lp-line);
+            background: var(--lp-card);
+            font-size: 12px;
+            color: var(--lp-text3);
+        }
+
+        .lp-facts b { font-weight: 800; color: var(--lp-brand); }
+
+        /* ---------- 学习路径 ---------- */
+        .lp-path {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            align-items: start;
+            gap: 14px;
+            margin-top: 20px;
+        }
+
+        .lp-step {
+            padding: 16px 16px 14px;
+            border-radius: 16px;
+            border: 1px solid var(--lp-line);
+            background: var(--lp-card);
+            box-shadow: 0 18px 40px -34px rgba(15, 23, 42, .45);
+            text-align: left;
+        }
+
+        .lp-step--opt { grid-column: 1 / -1; }
+
+        .lp-step-head { display: flex; gap: 10px; align-items: flex-start; }
+
+        .lp-no {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            margin-top: 1px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--lp-brand), var(--lp-brand2));
+            color: #fff;
+            font-size: 14px;
+            font-weight: 800;
+        }
+
+        .lp-step--opt .lp-no { background: linear-gradient(135deg, #94a3b8, var(--lp-opt)); }
+
+        /* ---------- ③ 选学：默认折叠，点标题展开 ---------- */
+        .lp-step-head--fold {
+            cursor: pointer;
+            user-select: none;
+            align-items: center;
+        }
+        .lp-step-head--fold > div { flex: 1 1 auto; }
+        .lp-step-head--fold:hover h2 { color: var(--lp-brand); }
+
+        .lp-fold-ico {
+            flex: 0 0 auto;
+            width: 26px;
+            height: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            border: 1px solid var(--lp-line);
+            background: var(--lp-soft);
+            color: var(--lp-brand);
+            font-size: 13px;
+            line-height: 1;
+            transition: transform .18s ease;
+            transform: rotate(-90deg);
+        }
+        .lp-step--opt.is-open .lp-fold-ico { transform: none; }
+
+        .lp-fold-body { display: none; }
+        .lp-step--opt.is-open .lp-fold-body { display: block; }
+
+        .lp-fold-tip {
+            margin-left: 4px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--lp-brand);
+        }
+        .lp-step--opt.is-open .lp-fold-tip { display: none; }
+
+        .lp-step h2 {
+            margin: 0;
+            font-size: 15px;
+            line-height: 1.45;
+            font-weight: 800;
+            color: var(--lp-text);
+        }
+
+        .lp-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 7px;
+            margin: 6px 0 0;
+            font-size: 11.5px;
+            color: var(--lp-text3);
+        }
+
+        .lp-tag {
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: .05em;
+        }
+
+        .lp-tag--must { background: linear-gradient(135deg, var(--lp-brand), var(--lp-brand2)); color: #fff; }
+        .lp-tag--opt { background: var(--lp-soft); color: var(--lp-opt); }
+
+        .lp-text {
+            margin: 10px 0 0;
+            font-size: 13px;
+            line-height: 1.72;
+            color: var(--lp-text2);
+        }
+
+        .lp-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+        /* 三选一：带说明的选项列表，选中项高亮 */
+        .lp-options { display: grid; gap: 7px; margin-top: 12px; }
+
+        /* 醒目的“三选一”提示条 */
+        .lp-flag {
+            margin: 12px 0 0;
+            padding: 9px 12px 9px 34px;
+            position: relative;
+            border-radius: 11px;
+            border: 1px solid var(--lp-line);
+            background: linear-gradient(120deg, var(--lp-soft), transparent 85%);
+            font-size: 13px;
+            font-weight: 800;
+            line-height: 1.6;
+            color: var(--lp-brand);
+        }
+
+        .lp-flag::before {
+            content: "!";
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--lp-brand), var(--lp-brand2));
+            color: #fff;
+            font-size: 10.5px;
+            font-weight: 900;
+        }
+
+        /* 折叠起来的三选一下拉：默认不展开，点开才看到方案 */
+        .lp-picker {
+            margin-top: 10px;
+            border: 1px dashed var(--lp-line);
+            border-radius: 12px;
+            background: var(--lp-soft);
+        }
+
+        .lp-picker > summary {
+            position: relative;
+            padding: 11px 34px 11px 13px;
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--lp-brand);
+            cursor: pointer;
+            list-style: none;
+        }
+
+        .lp-picker > summary::-webkit-details-marker { display: none; }
+
+        .lp-picker > summary::after {
+            content: "▾";
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 11px;
+            color: var(--lp-brand);
+            transition: transform .2s ease;
+        }
+
+        .lp-picker[open] > summary { border-bottom: 1px dashed var(--lp-line); }
+        .lp-picker[open] > summary::after { transform: translateY(-50%) rotate(180deg); }
+
+        .lp-picker .lp-options { margin-top: 0; padding: 10px 12px 12px; }
+        .lp-picker .lp-option { background: var(--lp-card); }
+
+        .lp-option {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            padding: 9px 13px;
+            border-radius: 11px;
+            border: 1px solid var(--lp-line);
+            background: transparent;
+            text-decoration: none;
+            transition: border-color .18s ease, background-color .18s ease;
+        }
+
+        .lp-option-name { font-size: 13.5px; font-weight: 700; color: var(--lp-text); }
+        .lp-option-desc { font-size: 11.5px; line-height: 1.5; color: var(--lp-text3); }
+
+        .lp-option:hover { border-color: var(--lp-brand2); background: var(--lp-soft); }
+
+        .lp-option.is-on {
+            border-color: var(--lp-brand2);
+            background: var(--lp-soft);
+            box-shadow: 0 0 0 2px var(--lp-soft);
+        }
+
+        .lp-option.is-on .lp-option-name { color: var(--lp-brand); }
+
+        .lp-option.is-on::after {
+            content: "练这个";
+            position: absolute;
+            top: 9px;
+            right: 12px;
+            font-size: 10.5px;
+            font-weight: 800;
+            color: var(--lp-brand);
+        }
+
+        .lp-choice {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 38px;
+            padding: 8px 15px;
+            border-radius: 11px;
+            border: 1px solid var(--lp-line);
+            background: var(--lp-card);
+            color: var(--lp-text);
+            font-size: 13.5px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: transform .15s ease, border-color .2s ease, color .2s ease;
+        }
+
+        .lp-choice:hover {
+            border-color: var(--lp-brand2);
+            color: var(--lp-brand);
+            transform: translateY(-1px);
+        }
+
+        .lp-choice--primary {
+            border-color: transparent;
+            background: linear-gradient(135deg, var(--lp-brand), var(--lp-brand2));
+            color: #fff;
+        }
+
+        .lp-choice--primary:hover { color: #fff; filter: brightness(1.07); }
+
+        .lp-choice--ghost {
+            background: transparent;
+            border-style: dashed;
+            font-weight: 600;
+            color: var(--lp-text3);
+        }
+
+        /* 「表上全字根」这张卡的入口按钮：加粗 + 品牌色，免得被当成普通标签划过去 */
+        .lp-choice--key {
+            font-size: 15px;
+            font-weight: 800;
+            min-height: 44px;
+            padding: 8px 20px;
+            border-color: var(--lp-brand2);
+            background: var(--lp-soft);
+            color: var(--lp-brand);
+        }
+
+        .lp-choice--key:hover {
+            color: #fff;
+            border-color: transparent;
+            background: linear-gradient(135deg, var(--lp-brand), var(--lp-brand2));
+        }
+
+        .lp-choice.is-on {
+            border-color: var(--lp-brand2);
+            box-shadow: 0 0 0 2px var(--lp-soft);
+        }
+
+        /* 练习区会被搬进当前这张卡片的槽位里；没选方案前先藏着 */
+        .lp-slot:empty { display: none; }
+        .lp-slot[data-empty] { display: none; }
+
+        .lp-now {
+            margin: 12px 0 0;
+            font-size: 12.5px;
+            color: var(--lp-text3);
+        }
+
+        .lp-now b { font-weight: 800; color: var(--lp-brand); }
+
+        .lp-now--train {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 9px;
+            font-size: 12px;
+        }
+
+        .lp-now--train .lp-seg { display: inline-flex; align-items: center; gap: 5px; }
+
+        .lp-now--train b {
+            padding: 3px 9px;
+            border-radius: 999px;
+            border: 1px solid var(--lp-line);
+            background: var(--lp-soft);
+            font-size: 12px;
+        }
+
+        /* 在双拼卡片里只显示双拼，进了字根卡片只显示字根组 */
+        .lp-now--train[data-mode="shuangpin"] .lp-seg--zg { display: none; }
+        .lp-now--train[data-mode="fuzhu"] .lp-seg--sp,
+        .lp-now--train[data-mode="quanbu"] .lp-seg--sp { display: none; }
+
+        .lp-tip {
+            margin: 10px 0 0;
+            padding: 2px 0 2px 10px;
+            border-left: 3px solid var(--lp-line);
+            font-size: 12.5px;
+            line-height: 1.68;
+            color: var(--lp-text3);
+        }
+
+        .lp-list { display: grid; gap: 6px; margin-top: 12px; }
+
+        .lp-row {
+            display: flex;
+            flex-direction: column;
+            padding: 9px 11px;
+            border-radius: 10px;
+            border: 1px solid var(--lp-line-soft);
+            color: var(--lp-text2);
+            text-decoration: none;
+            transition: border-color .2s ease, background-color .2s ease;
+        }
+
+        .lp-row b { font-size: 13px; font-weight: 700; color: var(--lp-text); }
+        .lp-row span { margin-top: 3px; font-size: 11.5px; color: var(--lp-text3); }
+        .lp-row:hover { border-color: var(--lp-brand2); background: var(--lp-soft); }
+
+        /* ③ 卡里点开就地练的三套题（原来分别是 zy/gz/zyi 三个页面） */
+        .lp-row--pick { cursor: pointer; }
+        .lp-row--pick b::after {
+            content: "练";
+            display: inline-block;
+            margin-left: 6px;
+            padding: 0 5px;
+            border-radius: 5px;
+            font-size: 10.5px;
+            font-weight: 800;
+            line-height: 1.6;
+            color: var(--lp-brand);
+            background: var(--lp-soft);
+            vertical-align: 1px;
+        }
+        .lp-row--pick.is-on {
+            border-color: var(--lp-brand2);
+            background: var(--lp-soft);
+            box-shadow: 0 0 0 2px var(--lp-soft);
+        }
+        .lp-row--pick.is-on b { color: var(--lp-brand); }
+
+        /* ---------- 练习区（始终跟着当前选中的那张卡片） ---------- */
+        .lp-step.is-active {
+            border-color: var(--lp-brand2);
+            box-shadow: 0 0 0 2px var(--lp-soft), 0 18px 40px -34px rgba(15, 23, 42, .45);
+        }
+
+        .lp-train {
+            margin-top: 12px;
+            padding: 14px 0 0;
+            border: 0;
+            border-top: 1px dashed var(--lp-line);
+            border-radius: 0;
+            background: transparent;
+            text-align: center;
+        }
+
+        .lp-train-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .lp-train-head h2 {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--lp-text);
+        }
+
+        .lp-train-hint { margin: 0; font-size: 11.5px; color: var(--lp-text3); }
+
+        .lp-train-hint kbd {
+            padding: 1px 5px;
+            border-radius: 5px;
+            border: 1px solid var(--lp-line);
+            background: var(--lp-soft);
+            font-family: ui-monospace, monospace;
+            font-size: 11px;
+            color: var(--lp-text2);
+        }
+
+        .container2 {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 4px 8px;
+            margin-top: 14px;
+            min-height: 96px;
+        }
+
+        #当前根显示 {
+            font-size: clamp(34px, 9vw, 60px);
+            line-height: 1.18;
+            font-weight: 800;
+            letter-spacing: .05em;
+            min-height: 1.2em;
+            word-break: break-word;
+            background: linear-gradient(120deg, var(--lp-brand), var(--lp-brand2));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .错误消息 { display: inline-block; font-size: clamp(17px, 4.4vw, 24px); font-weight: 800; color: #ef4444; }
+        .错误消息二 { display: inline-block; font-size: clamp(17px, 4.4vw, 24px); font-weight: 800; color: var(--lp-brand); }
+
+        #用户输入 {
+            width: 100%;
+            max-width: 380px;
+            height: 52px;
+            margin-top: 8px;
+            padding: 0 16px;
+            border: 1px solid var(--lp-line);
+            border-radius: 14px;
+            background: var(--lp-input);
+            color: var(--lp-text);
+            font-size: 16px;
+            text-align: center;
+            outline: none;
+            transition: border-color .2s ease, box-shadow .2s ease;
+        }
+
+        #用户输入:focus { border-color: var(--lp-brand2); box-shadow: 0 0 0 3px var(--lp-soft); }
+        #用户输入::placeholder { color: var(--lp-text3); }
+
+        #空 { height: 22px; }
+        #加分值 { font-size: 22px; font-weight: 800; color: var(--lp-brand2); }
+
+        .训练分数 { margin-top: 6px; font-size: 12.5px; letter-spacing: .04em; color: var(--lp-text3); }
+        #单分数 { font-weight: 700; color: var(--lp-text2); }
+        #单分数:empty { display: none; }
+
+        .lp-switchbar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 22px;
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px dashed var(--lp-line);
+        }
+
+        .lp-switch { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--lp-text3); }
+
+        .lp-switch .toggle-button {
+            position: relative;
+            flex: 0 0 auto;
+            width: 36px;
+            height: 19px;
+            margin: 0;
+            border-radius: 999px;
+            background: linear-gradient(135deg, var(--lp-brand), var(--lp-brand2));
+            cursor: pointer;
+            transition: background-color .2s ease;
+        }
+
+        .lp-switch .toggle-button .slider {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #fff;
+            transition: transform .2s ease;
+        }
+
+        .lp-switch .toggle-button.active { background: #c6d0e0; }
+        .lp-switch .toggle-button.active .slider { transform: translateX(17px); }
+
+        /* ---------- 折叠区 ---------- */
+        .lp-extra { margin-top: 18px; text-align: left; }
+
+        .lp-extra details {
+            margin-top: 10px;
+            padding: 0 14px;
+            border-radius: 14px;
+            border: 1px solid var(--lp-line);
+            background: var(--lp-card);
+        }
+
+        .lp-extra summary {
+            padding: 12px 0;
+            font-size: 13.5px;
+            font-weight: 700;
+            color: var(--lp-text2);
+            cursor: pointer;
+            list-style: none;
+        }
+
+        .lp-extra summary::-webkit-details-marker { display: none; }
+
+        .lp-extra summary::before {
+            content: "▸";
+            display: inline-block;
+            margin-right: 8px;
+            color: var(--lp-brand);
+            transition: transform .2s ease;
+        }
+
+        .lp-extra details[open] > summary::before { transform: rotate(90deg); }
+
+        .lp-extra details > div {
+            padding: 0 0 14px;
+            font-size: 12.8px;
+            line-height: 1.8;
+            color: var(--lp-text2);
+            text-align: left;
+        }
+
+        .lp-extra details p { margin: 0 0 6px; }
+        .lp-extra details ol, .lp-extra details ul { margin: 0 0 6px; padding-left: 20px; }
+        .lp-extra details li { margin: 3px 0; }
+        .lp-extra details b { color: var(--lp-text); }
+
+        .lp-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+
+        .lp-tools button {
+            margin: 0;
+            padding: 6px 10px;
+            border-radius: 9px;
+            border: 1px solid var(--lp-line);
+            background: var(--lp-card);
+            color: var(--lp-text2);
+            font-size: 12px;
+            cursor: pointer;
+            transition: border-color .2s ease, color .2s ease;
+        }
+
+        .lp-tools button:hover { border-color: var(--lp-brand2); color: var(--lp-brand); background: transparent; }
+
+        #学习进度 { font-size: 12.5px; color: var(--lp-text3); }
+        #当前根显示2 { margin-top: 8px; font-size: 22px; font-weight: 700; color: var(--lp-brand); word-break: break-all; }
+
+        #用户输入特训 {
+            width: 100%;
+            max-width: 320px;
+            height: 42px;
+            margin-top: 8px;
+            padding: 0 14px;
+            border-radius: 11px;
+            border: 1px solid var(--lp-line);
+            background: var(--lp-input);
+            color: var(--lp-text);
+            font-size: 14px;
+            outline: none;
+        }
+
+        .lp-code {
+            display: block;
+            margin: 6px 0 10px;
+            padding: 8px 10px;
+            border-radius: 9px;
+            border: 1px dashed var(--lp-line);
+            background: var(--lp-soft);
+            font-family: ui-monospace, monospace;
+            font-size: 12px;
+            color: var(--lp-text2);
+            white-space: pre-wrap;
+        }
+
+        /* ---------- 学完去下载 ---------- */
+        .lp-next {
+            margin-top: 18px;
+            padding: 16px;
+            border-radius: 16px;
+            border: 1px solid var(--lp-line);
+            background: var(--lp-card);
+            text-align: left;
+        }
+
+        .lp-next h2 { margin: 0; font-size: 14.5px; font-weight: 800; color: var(--lp-text); }
+
+        .lp-next-grid { display: grid; gap: 8px; margin-top: 10px; }
+
+        .lp-next-card {
+            display: flex;
+            flex-direction: column;
+            padding: 10px 12px;
+            border-radius: 11px;
+            border: 1px solid var(--lp-line-soft);
+            text-decoration: none;
+            transition: border-color .2s ease, background-color .2s ease;
+        }
+
+        .lp-next-card b { font-size: 13px; font-weight: 700; color: var(--lp-brand); }
+        .lp-next-card span { margin-top: 3px; font-size: 11.5px; color: var(--lp-text3); }
+        .lp-next-card:hover { border-color: var(--lp-brand2); background: var(--lp-soft); }
+
+        .lp-note { margin: 10px 0 0; font-size: 12px; line-height: 1.7; color: var(--lp-text3); }
+
+        /* ---------- 页脚 ---------- */
+        .lp-foot {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px 16px;
+            margin-top: 22px;
+            padding-top: 14px;
+            border-top: 1px solid var(--lp-line);
+            font-size: 12px;
+        }
+
+        .lp-foot a { color: var(--lp-text3); text-decoration: none; }
+        .lp-foot a:hover { color: var(--lp-brand); }
+
+        /* ---------- 窄屏 ---------- */
+        @media (max-width: 720px) {
+            body { padding: 12px 10px 32px; }
+            .lp-path { grid-template-columns: 1fr; gap: 12px; }
+            .lp-step { padding: 14px 13px 12px; }
+            .lp-train { padding: 16px 11px 14px; }
+            .lp-lead { font-size: 13px; }
+            .lp-choice { flex: 1 1 auto; }
+        }
+
+        @media (min-width: 721px) {
+            .lp-step--opt .lp-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .lp-next-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+    </style>
 </head>
 
 <body>
-    <div class="容器">
+    <div class="容器 lp">
 
-        <h1>汉心快打输入法快速轻松学习程序</h1>
-        <a>依次学习→</a>
-        <div class="下拉菜单">
-            <div class="下拉按钮" id="按钮">双拼学习</div>
-            <div class="下拉内容">
-                <a href="#" class="link0" onclick="切换按钮文字(this)">自然双拼</a>
-                <a href="#" class="link2" onclick="切换按钮文字(this)">小鹤双拼</a>
-                <a href="#" class="link-changyong" onclick="showGreeting()">常用拼音</a>
-                <a  style="color: red;">上方三选一即可</a>
-                <a>建议练熟才打字</a>
-                <a>双拼的含义是把长拼音</a>
-                <a>拆分两部分放在两个键上</a>
-                <a>比如:chang双拼就是ih</a>
-                <a>这个程序的好处是</a><a>你练熟了，自然就会用双拼了</a>
-                   <a href="https://hanxinma.gitlab.io/longma/" class="link222">龙码乱序声调双拼（难）</a>
-            </div>
-        </div>
+        <header class="lp-hero">
+            <p class="lp-kicker">汉心快打 · 学习路径</p>
+            <h1><span class="lp-nb">先拼音或双拼，</span><span class="lp-nb">再学辅助码，</span><span class="lp-nb">三步就能打字</span></h1>
+            <p class="lp-lead">
+                不用背字根表。跟着①→②→③往下点，每一步只做一件事：练到手指记住，再走下一步。
+            </p>
+            <ul class="lp-facts">
+                <li><b>约 30 分钟</b>就能上手</li>
+                <li>不背字根，靠<b>常识猜</b></li>
+                <li>进度<b>自动保存</b></li>
+            </ul>
+        </header>
 
-        <div class="下拉菜单">
-            <div class="下拉按钮" id="按钮2">汉心辅助码学习</div>
-            <div class="下拉内容">
-                <a href="https://www.douyin.com/user/self?modal_id=7309920229553884453" class="link334446" onclick="切换按钮文字2(this)" target="_blank">说明:辅助码就是偏旁部首,用以打字不选字的辅助,看视频介绍</a>
-                <a href="#" class="link3" onclick="切换按钮文字2(this)"  style="color: red;">汉心辅字根最少量练习（必学）</a>
-                <a href="#" class="link5" onclick="切换按钮文字2(this)">表上全字根（选学）</a>
-                <a href="https://www.bilibili.com/video/BV1Mc411F7eF/" class="link1111" onclick="切换按钮文字2(this)"
-                    target="_blank"  style="color: red;" >规则快看（必学）</a>
-                <a href="./zy.html" class="link011" onclick="切换按钮文字2(this)" target="_blank">常用字拆字（选学）</a>
-                <a href="./gz.html" class="link011" onclick="切换按钮文字2(this)" target="_blank"  style="color: red;">规则训练（选学-建议学-给毕业证）</a>
-                <a href="./zyi.html" class="link01222" onclick="切换按钮文字2(this)" target="_blank">注意的字（很难-可不学-给专家证）</a>
-                <a href="https://hanxinma.gitlab.io/2022/01/01/xue-xi-mu-lu/" class="link01222" onclick="切换按钮文字2(this)" target="_blank">如果有链接打不开，请看文字版</a>
-            </div>
-        </div>
+        <!-- ==================== 学习路径 ==================== -->
+        <section class="lp-path" aria-label="学习路径">
 
-
-        <div class="下拉菜单">
-            <div  class="下拉按钮" id="按钮3">网页版输入法</div>
-            <div class="下拉内容">
-                <a href="https://hanxinma.gitlab.io/js/shouye.html" class="link334446666" onclick="切换按钮文字23(this)" target="_blank">在线体验汉心网页版输入法</a>
-                
-            </div>
-        </div>
-        <!-- <a href="#" class="link99">汉心辅字根练习</a>
-        <a href="#" class="link2">前500字精简</a> -->
-
-
-        <div class="container2">
-            <div id="当前根显示"></div>
-            <div class="错误消息" id="错误消息"></div>
-            <div class="错误消息二" id="错误消息二"></div>
-
-        </div>
-
-        <!-- ---------------------- -->
-
-        <input type="text" id="用户输入" placeholder="按Ctrl显字根,按空格键学习">
-          <div class="错误消息二" id="错误消息二"></div>
-        <div id="空">
-            <div id="加分值"></div>
-
-
-        </div>
-
-        <div class="训练分数" id="训练分数"><span id="单分数"></span></div>
-        <div id="时间" style="display:none;"></div>
-        <div class="训练分数" id="训练分数"><span id="单分数"></span></div>
-        <div class="训练分数" id="训练分数">总分:<span id="总分数">0</span></div>
-
-        <details class="学习和使用说明">
-            <summary>学习和使用说明</summary>
-            <div>
-                <p><b>建议双拼训练,更多功能里开启听写模式,这样效果更好.</b></p>
-                <p>先学双拼,搞不懂选哪个就选第一个就可以了.双拼练熟了.就可以打字了</p>
-                <p style="color: rgb(145, 0, 0); ">然后点击双拼右边的辅助码,把<b>必学</b>练熟你就学会汉心快打</p>
-                <p style="color: gray; ">然后就可以去网盘里下载对应的输入法就可以用了</p>
-                <p>当然你不下载输入法,直接把码表挂到搜狗或手机里也可以用.</p>
-                <p>下载汉心自然或汉心小鹤输入法,具体看网盘里介绍,或官网里或下载包里的使用介绍</p>
-                <p>一</p>
-                <a href="http://yaoxiazai.ysepan.com"  target="_blank"><b>点我去网盘里下载输入法或码表</b></a>
-                <p>或百度搜索汉心码,汉心快打,也可以找到相关资源</p>
-         
-          
-            </div>
-        </details>
-        <details class="所有根">
-            <summary>本段所有字根</summary>
-            <div id="所有根显示">
-            </div>
-        </details>
-
-
-
-        <details class="更多功能">
-            <summary>更多功能</summary>
-            <div>
-                <button id="refreshButton">保存进度或刷新</button>
-                <button id="听写按钮">听写关开</button>
-                <button id="删除当前根按钮">删除当前根-</button>
-                <button id="打开文件按钮">上传txt文件学习</button>
-                <button onclick="shuffleList()">打乱字根顺序</button>
-                <button id="关闭按钮" onclick="切换答案消失状态()">可关答案消失</button>
-                <button id="关闭动画" onclick="切换字根动画状态()">可关字根动画</button>
-                <button id="toggleButton">自显模式</button>
-                <button id="保存按钮">下载错误次数</button>
-                <button id="加到特训">加到特训=</button>
-                <button id="特训" onclick="特训清空()">特训清空</button>
-                <button onclick="添加一组当前根()">加一组到特训7</button>
-                <button onclick="下载特训()">下载特训</button>
-                <button onclick="后移到最后()">后移到最后0</button>
-                <button onclick="后移到前()">最后移到第一9</button>
-                <button id="播放控制按钮" onclick="切换播放状态()">鼓掌关闭</button>
-                <button id="竞赛模式" onclick="竞赛模式状态()">竞赛模式</button>
-                <button onclick="showDialog()">字根后移位数</button>
-                <div id="dialog" style="display: none;">
-                    <input type="text" id="inputNumber" placeholder="字根后移位数">例:填写200,那答对就后移200位,方便快练一遍.复位(刷新页面)
-                    <button onclick="自定义位数()">确认</button>
+            <!-- 第一步：双拼 -->
+            <article class="lp-step lp-step--must" data-mode="shuangpin">
+                <div class="lp-step-head">
+                    <span class="lp-no">1</span>
+                    <div>
+                        <h2>三选一：学会一个就行</h2>
+                        <p class="lp-meta"><span class="lp-tag lp-tag--must">必学</span>约 20 分钟 · 三个里只用学会一个</p>
+                    </div>
                 </div>
+                <p class="lp-flag">不用都学：三个方案随便挑一个，练熟一个就够</p>
+                <p class="lp-text">
+                    双拼只是把长拼音拆成两下按键，比如 <b>chang</b> 就是 <b>ih</b>。
+                    下面三个是<b>可替代</b>的方案，不是三节课；换来换去反而会互相干扰。
+                </p>
+                <details class="lp-picker">
+                    <summary>点这里选一个方案开始练（三选一）</summary>
+                    <div class="lp-options">
+                        <a href="#" class="lp-option link0">
+                            <span class="lp-option-name">自然双拼</span>
+                            <span class="lp-option-desc">键位照顾常用字，中文打字最顺；新手没主意就选它</span>
+                        </a>
+                        <a href="#" class="lp-option link2">
+                            <span class="lp-option-name">小鹤双拼</span>
+                            <span class="lp-option-desc">码长短、手指省力，用的人多；和自然双拼只有几处键位不同</span>
+                        </a>
+                        <a href="#" class="lp-option link-changyong" onclick="showGreeting()">
+                            <span class="lp-option-name">常用全拼（不用学）</span>
+                            <span class="lp-option-desc">就是你现在用的全拼，不学双拼也能直接用，跳过这一步去 ② 就行</span>
+                        </a>
+                    </div>
+                </details>
+                <p class="lp-tip">练到不看键、能连着打整句，再往下走 ②，不用等完全不出错。</p>
+                <div class="lp-slot" data-slot="shuangpin" data-empty="1">
+                    <div class="lp-train" aria-label="练习区">
+                        <div class="lp-train-head">
+                            <h2>练习区</h2>
+                            <p class="lp-train-hint">忘了就按住空格偷看（手机上点提示条）· 照着打一遍就进默写</p>
+                        </div>
 
+                        <p class="lp-now lp-now--train" data-mode="shuangpin">
+                            <span class="lp-seg lp-seg--sp"><span>双拼</span><b id="按钮">自然双拼</b></span>
+                            <span class="lp-seg lp-seg--zg"><span>字根组</span><b id="按钮2">汉心辅字根</b></span>
+                        </p>
 
+                        <div class="container2">
+                            <div id="当前根显示"></div>
+                            <div class="错误消息" id="错误消息"></div>
+                            <div class="错误消息二" id="错误消息二"></div>
+                        </div>
 
-                <div id="学习进度"></div>
+                        <input type="text" id="用户输入" placeholder="在这里打字母，打对自动下一题">
 
+                        <div id="空">
+                            <div id="加分值"></div>
+                        </div>
 
-                <div id="当前根显示2"></div>
-                <input type="text" id="用户输入特训" placeholder="加特训后点这里输入">
+                        <div class="训练分数"><span id="单分数"></span></div>
+                        <div id="时间" style="display:none;"></div>
+                        <div class="训练分数">总分：<span id="总分数">0</span></div>
 
+                        <div class="lp-switchbar">
+                            <div class="lp-switch">
+                                <div class="toggle-button" onclick="切换语音()">
+                                    <div class="slider"></div>
+                                </div>
+                                <span>语音</span>
+                            </div>
+                            <div class="lp-switch">
+                                <div class="toggle-button active" onclick="切换音效()">
+                                    <div class="slider"></div>
+                                </div>
+                                <span>音效</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </article>
 
-                <!-- <button id="启用空格" onclick="切换提交模式()">空格提交</button> -->
-                <p>加到特训(快捷键=号),删除当前根(快捷键-号),第一移到最后(快捷键0键).技巧,下载错误,编辑,上传txt强训.</p>
-                <p>电脑端关闭自动保存进度,手机端需要刷新保存进度.总分不乱点会累加</p>
-                <p>可以把老是遗忘加到特训,和完全记得,字根删了,以便加快进程.</p>
-                <p>如果拼音读音不准,属正常,因为语音只能读汉字</p>
-                <p>打开本地txt文件学习-这个功能,可以方便你自己编写语音提示进行训练,也可以把你不熟悉的音节放进去训练.</p>
+            <!-- 第二步：辅助码 -->
+            <article class="lp-step lp-step--must" data-mode="fuzhu">
+                <div class="lp-step-head">
+                    <span class="lp-no">2</span>
+                    <div>
+                        <h2>学汉心辅助码，打字不选字</h2>
+                        <p class="lp-meta"><span class="lp-tag lp-tag--must">必学</span>约 10 分钟 · 先看规则再练</p>
+                    </div>
+                </div>
+                <p class="lp-text">
+                    辅助码就是偏旁部首的读音首字母：打「张」就是 <b>zhang</b> + <b>弓(g)</b>。
+                    先花 3 分钟看一遍规则，再练最少量的那组字根。
+                </p>
+                <div class="lp-choices">
+                    <a href="https://www.bilibili.com/video/BV1Mc411F7eF/" class="lp-choice link1111"
+                        target="_blank" rel="noopener">规则快看（3 分钟视频）</a>
+                    <a href="https://www.douyin.com/user/self?modal_id=7309920229553884453" class="lp-choice"
+                        target="_blank" rel="noopener">巧记字元（视频）</a>
+                    <a href="#" class="lp-choice lp-choice--primary link3" data-pick="1" data-label="汉心辅字根">汉心辅字根最少量练习</a>
+                </div>
+                <p class="lp-tip">这一组练熟，你就已经会汉心快打了，可以直接去打字。想更少选字，再去 ③ 补。</p>
+                <div class="lp-slot" data-slot="fuzhu"></div>
+            </article>
 
-                <p>txt里文本格式是,文字+tab符+字母+tab符+语音提示中文,例如下</p>
-         
+            <!-- 第三步：选学（默认折叠，点标题展开） -->
+            <article class="lp-step lp-step--opt" data-mode="quanbu">
+                <div class="lp-step-head lp-step-head--fold" role="button" tabindex="0" aria-expanded="false" aria-controls="选学折叠">
+                    <span class="lp-no">3</span>
+                    <div>
+                        <h2>选学项目：想更快再补，不学也能用</h2>
+                        <p class="lp-meta"><span class="lp-tag lp-tag--opt">选学</span>有需要再来，顺序随意<span class="lp-fold-tip">点标题展开</span></p>
+                    </div>
+                    <span class="lp-fold-ico" aria-hidden="true">▾</span>
+                </div>
+                <div class="lp-fold-body" id="选学折叠">
+                <p class="lp-text">这些是加速包：练过重码更少、选字更少。没时间就先跳过，随时可以回来。</p>
+                <div class="lp-choices">
+                    <a href="#" class="lp-choice lp-choice--key link5" data-pick="1" data-label="表上全字根">表上全字根（不选字的关键一组）</a>
+                </div>
+                <div class="lp-slot" data-slot="quanbu"></div>
+                <div class="lp-list">
+                    <a href="#" class="lp-row lp-row--pick linkChengzi" data-pick="1" data-label="成字测试（字元）">
+                        <b>成字测试 · 字元（63 题）</b><span>看两个字元，报出它们在键盘上的两个键</span>
+                    </a>
+                    <a href="#" class="lp-row lp-row--pick linkGuize" data-pick="1" data-label="规则训练">
+                        <b>规则训练（36 题）</b><span>每题都讲清「为什么这么取」，建议学</span>
+                    </a>
+                    <a href="#" class="lp-row lp-row--pick linkZhuyi" data-pick="1" data-label="注意的字">
+                        <b>注意的字（108 题）</b><span>最容易取错的字，很难，可不学</span>
+                    </a>
+                    <a href="https://hanxinma.gitlab.io/longma/" class="lp-row link222" target="_blank" rel="noopener">
+                        <b>龙码</b><span>乱序声调双拼，比较难</span>
+                    </a>
+                </div>
+                </div><!-- /选学折叠 -->
+            </article>
+        </section>
 
-            </div>
-        </details>
-        <!-- <div class="训练分数" id="训练分数"><span id="单分数"></span></div>
-        <div class="训练分数" id="训练分数">总分:<span id="总分数">0</span></div> -->
+        <!-- ==================== 说明与工具 ==================== -->
+        <div class="lp-extra">
 
+            <details class="学习和使用说明">
+                <summary>怎么学最省力（建议看一遍）</summary>
+                <div>
+                    <ol>
+                        <li>电脑上练效果最好：打开<b>听写模式</b>，靠听音记键位，别靠看。</li>
+                        <li>双拼练熟到不用想，就可以直接开始打字 —— 一开始慢是正常的，坚持一周就顺了。</li>
+                        <li>再回来练<b>必学</b>的汉心辅字根，练熟就学会汉心快打了。</li>
+                        <li>然后去网盘下载输入法（也有人直接把码表挂到搜狗或手机输入法里用）。</li>
+                    </ol>
+                    <p>手机上练习需要手动点「保存进度或刷新」才会记住进度；点页内链接也可能让当前进度重来。</p>
+                </div>
+            </details>
 
+            <details class="所有根">
+                <summary>当前这一组的全部字根</summary>
+                <div id="所有根显示"></div>
+            </details>
 
+            <details class="更多功能">
+                <summary>更多功能（保存进度、听写、特训、竞赛）</summary>
+                <div>
+                    <div class="lp-tools">
+                        <button id="refreshButton">保存进度或刷新</button>
+                        <button id="听写按钮">听写关开</button>
+                        <button id="竞赛模式" onclick="竞赛模式状态()">竞赛模式</button>
+                        <button id="关闭按钮" onclick="切换答案消失状态()">可关答案消失</button>
+                        <button id="关闭动画" onclick="切换字根动画状态()">可关字根动画</button>
+                        <button id="toggleButton">自显模式</button>
+                        <button id="播放控制按钮" onclick="切换播放状态()">鼓掌关闭</button>
+                        <button onclick="shuffleList()">打乱字根顺序</button>
+                        <button id="删除当前根按钮">删除当前根-</button>
+                        <button onclick="后移到最后()">后移到最后0</button>
+                        <button onclick="后移到前()">最后移到第一9</button>
+                        <button onclick="showDialog()">字根后移位数</button>
+                        <button id="加到特训">加到特训=</button>
+                        <button onclick="添加一组当前根()">加一组到特训7</button>
+                        <button id="特训" onclick="特训清空()">特训清空</button>
+                        <button onclick="下载特训()">下载特训</button>
+                        <button id="保存按钮">下载错误次数</button>
+                        <button id="打开文件按钮">上传txt文件学习</button>
+                    </div>
 
+                    <div id="dialog" style="display: none;">
+                        <input type="text" id="inputNumber" placeholder="字根后移位数">
+                        <span>例：填 200，答对就后移 200 位，方便快速过一遍。复位就刷新页面。</span>
+                        <button onclick="自定义位数()">确认</button>
+                    </div>
 
+                    <div id="学习进度"></div>
+                    <div id="当前根显示2"></div>
+                    <input type="text" id="用户输入特训" placeholder="加特训后点这里输入">
 
-        <div class="container">
-            <div class="toggle-button" onclick="切换语音()">
-                <div class="slider"></div>
-            </div>
-            <div>语音</div>
+                    <p>快捷键：加到特训 <b>=</b>、删除当前根 <b>-</b>、第一移到最后 <b>0</b>。</p>
+                    <p>老是忘的字根可以加到特训；完全记住的可以删掉，练得更快。</p>
+                    <p>「上传txt文件学习」适合自己写语音提示来强训，也可以把不熟的音节单独拿出来练。</p>
+                    <p>txt 格式是：文字 + Tab + 字母 + Tab + 语音提示中文，例如：</p>
+                    <code class="lp-code">安	an	安
+昂	ang	昂</code>
+                    <p>语音读的是汉字，拼音读音不准属正常现象。</p>
+                </div>
+            </details>
         </div>
 
-
-        <div class="container">
-            <div class="toggle-button active" onclick="切换音效()">
-                <!-- toggle-button active-->
-                <div class="slider"></div>
+        <!-- ==================== 学完去哪下载 ==================== -->
+        <section class="lp-next">
+            <h2>练熟了，去装输入法</h2>
+            <div class="lp-next-grid">
+                <a class="lp-next-card" href="http://yaoxiazai.ysepan.com" target="_blank" rel="noopener">
+                    <b>网盘下载输入法 / 码表</b><span>汉心自然、汉心小鹤都在里面</span>
+                </a>
+                <a class="lp-next-card" href="https://hanxinma.gitlab.io/js/shouye.html" target="_blank" rel="noopener">
+                    <b>网页版输入法</b><span>不想装，先在线试一下</span>
+                </a>
+                <a class="lp-next-card" href="https://hanxinma.gitlab.io/" target="_blank" rel="noopener">
+                    <b>文字版教程</b><span>有链接打不开时看这个</span>
+                </a>
             </div>
-            <div>音效</div>
-        </div>
+            <p class="lp-note">不下载输入法也能用：把码表挂到搜狗、手心或手机输入法里，效果一样。也可以百度搜「汉心码」「汉心快打」找到资源。</p>
+        </section>
 
+        <footer class="lp-foot">
+            <a href="https://hanxinma.gitlab.io/" target="_blank" rel="noopener">汉心快打官网</a>
+            <a href="https://hanxinma.gitlab.io/longma" target="_blank" rel="noopener">龙码</a>
+            <a href="https://hanxinma.gitlab.io/yixue" target="_blank" rel="noopener">易学码</a>
+            <a href="https://hanxinma.gitlab.io/zirj" target="_blank" rel="noopener">自然音形</a>
+            <a href="https://rime.im/" target="_blank" rel="noopener">小狼毫</a>
+        </footer>
 
+        <!-- 声明，本代码，可以拿去非商业正规分享使用。但是请在你的页面给个龙码官网，友情超级链接，或保留上方龙码链接。谢谢！-->
     </div>
-    <a href="https://hanxinma.gitlab.io/" target="_blank"><b>汉心快打官网首页</b> </a>
-    <a href="https://hanxinma.gitlab.io/longma" target="_blank">友情连接: 龙码 </a>
-    <a href="https://rime.im/" target="_blank">小狼毫 </a>
-    <a href="https://hanxinma.gitlab.io/" target="_blank">汉心快打 </a>
-    <a href="https://hanxinma.gitlab.io/yixue" target="_blank">易学码 </a>
-    <a href="https://hanxinma.gitlab.io/zirj" target="_blank">自然音形 </a>
-    <!-- 声明，本代码，可以拿去非商业正规分享使用。但是请在你的页面给个龙码官网，友情超级链接，或保留上方龙码链接。谢谢！-->
 
-
+    <script>
+        // 这次改了页面结构，旧的「加粗链接序号」记录会指错链接，只在改版后清一次
+        try {
+            if (localStorage.getItem('xuexiLayout') !== 'v2') {
+                localStorage.removeItem('加粗链接索引');
+                localStorage.setItem('xuexiLayout', 'v2');
+            }
+        } catch (e) { }
+    </script>
     <script src="longma.js"></script>
+    <script src="xuexi_tiku.js"></script>
     <script src="xunlianz.js"></script>
     <script>
-        // 定义一个函数，用于在点击链接时弹出弹窗
+        // 点「常用全拼」时提示：全拼不用学，直接学后面的辅助码
         function showGreeting() {
             alert("常用拼音，就是全拼，不用学，直接学后面的辅助码部分就可以了");
         }
+    </script>
+    <script>
+        /* 学习路径交互：选中哪一项，练习区就搬进那张卡片里，只显示跟它有关的信息 */
+        (function () {
+            var 练习区 = document.querySelector('.lp-train');
+            if (!练习区) return;
+            var 状态条 = document.querySelector('.lp-now--train');
+            var 输入框 = document.getElementById('用户输入');
+
+            // ③ 选学卡：默认收起，点标题（或键盘回车、空格）展开、再点收起
+            var 选学卡 = document.querySelector('.lp-step--opt');
+            var 选学头 = 选学卡 && 选学卡.querySelector('.lp-step-head--fold');
+            function 展开选学(开) {
+                if (!选学卡) return;
+                var 要开 = (typeof 开 === 'boolean') ? 开 : !选学卡.classList.contains('is-open');
+                选学卡.classList.toggle('is-open', 要开);
+                if (选学头) 选学头.setAttribute('aria-expanded', 要开 ? 'true' : 'false');
+            }
+            if (选学头) {
+                选学头.addEventListener('click', function () { 展开选学(); });
+                选学头.addEventListener('keydown', function (事件) {
+                    if (事件.key !== 'Enter' && 事件.key !== ' ' && 事件.code !== 'Space') return;
+                    事件.preventDefault();
+                    展开选学();
+                });
+            }
+
+            function 高亮当前卡() {
+                var 卡片 = document.querySelectorAll('.lp-step');
+                for (var i = 0; i < 卡片.length; i++) {
+                    卡片[i].classList.toggle('is-active', 卡片[i].contains(练习区));
+                }
+            }
+
+            function 显示练习区() {
+                var 槽位们 = document.querySelectorAll('.lp-slot[data-empty]');
+                for (var i = 0; i < 槽位们.length; i++) 槽位们[i].removeAttribute('data-empty');
+            }
+
+            function 移动练习区(卡名, 是否刚选中) {
+                var 槽位 = document.querySelector('.lp-slot[data-slot="' + 卡名 + '"]');
+                if (!槽位) return;
+                // 练习区要搬进 ③ 选学卡，就先把折叠打开，不然练的东西藏在收起的内容里看不见
+                if (卡名 === 'quanbu') 展开选学(true);
+                if (是否刚选中) 显示练习区();
+                if (练习区.parentElement !== 槽位) {
+                    槽位.appendChild(练习区);
+                }
+                if (是否刚选中 && 输入框) 输入框.focus({ preventScroll: true });
+                if (状态条) 状态条.setAttribute('data-mode', 卡名);
+                高亮当前卡();
+            }
+
+            function 选中一组(选择器, 目标) {
+                var 列表 = document.querySelectorAll(选择器);
+                for (var i = 0; i < 列表.length; i++) {
+                    列表[i].classList.toggle('is-on', 列表[i] === 目标);
+                }
+            }
+
+            var 组选择器 = '.lp-option, .lp-choice[data-pick], .lp-row[data-pick]';
+
+            var 组合 = [
+                { 链接: '.link0', 卡: 'shuangpin', 组: 组选择器, 状态: '按钮' },
+                { 链接: '.link2', 卡: 'shuangpin', 组: 组选择器, 状态: '按钮' },
+                { 链接: '.link3', 卡: 'fuzhu', 组: 组选择器, 状态: '按钮2' },
+                { 链接: '.link5', 卡: 'quanbu', 组: 组选择器, 状态: '按钮2' },
+                // 三套选学题：点开就地练，练习区搬到 ③ 卡片里
+                { 链接: '.linkGuize', 卡: 'quanbu', 组: 组选择器, 状态: '按钮2' },
+                { 链接: '.linkZhuyi', 卡: 'quanbu', 组: 组选择器, 状态: '按钮2' },
+                { 链接: '.linkChengzi', 卡: 'quanbu', 组: 组选择器, 状态: '按钮2' }
+            ];
+
+            // 选完就收起下拉，并把下拉条改成「已选：xx」，卡片立刻变短、只剩练习区
+            function 收起下拉(按钮) {
+                var 盒子 = 按钮.closest('.lp-picker');
+                if (!盒子 || !盒子.open) return;
+                var 行 = 盒子.querySelector('summary');
+                var 名 = 按钮.querySelector('.lp-option-name');
+                if (行 && 名) {
+                    行.textContent = '已选：' + 名.textContent.replace(/\s+/g, ' ').trim() + '（点这里换方案）';
+                }
+                盒子.open = false;
+            }
+
+            for (var k = 0; k < 组合.length; k++) {
+                (function (配置) {
+                    var 按钮 = document.querySelector(配置.链接);
+                    if (!按钮) return;
+                    按钮.addEventListener('click', function (事件) {
+                        // 这些入口都是 href="#"，不拦会跳到页面顶部
+                        if (事件 && 事件.preventDefault) 事件.preventDefault();
+                        var 名字 = 按钮.querySelector('.lp-option-name');
+                        var 文本 = 按钮.getAttribute('data-label') ||
+                            (名字 ? 名字.textContent : 按钮.textContent) || '';
+                        var 状态元素 = document.getElementById(配置.状态);
+                        if (状态元素) 状态元素.textContent = 文本.replace(/\s+/g, ' ').trim();
+                        选中一组(配置.组, 按钮);
+                        移动练习区(配置.卡, true);
+                        收起下拉(按钮);
+                    });
+                })(组合[k]);
+            }
+
+            // 默认状态：每次都从 ① 双拼开始，③ 选学一律收着
+            // （以前会恢复上次练的那套题库，连带把 ③ 展开，看起来像“默认就摊开”，所以不再恢复）
+            var 默认按钮 = document.querySelector('.link0');
+            if (默认按钮) {
+                选中一组(组选择器, 默认按钮);
+                移动练习区('shuangpin');
+                if (状态条) 状态条.textContent = 默认按钮.getAttribute('data-label') || 状态条.textContent;
+            }
+            // 队列也统一回到双拼组：上次若停在题库或「表上全字根」，刷新后练习区在 ①，
+            // 队列却是那一组，就会出现「标签写双拼、题目是扌」的错位。
+            // 已经是双拼组时 切换队列 内部判定“和现在一样”，不会把练习进度打回第一题。
+            if (typeof 切换队列 === 'function' && typeof 根队列0 !== 'undefined') {
+                切换队列(根队列0, '');
+                if (typeof saveData === 'function') saveData();
+            }
+            展开选学(false);
+        })();
     </script>
 
 </body>

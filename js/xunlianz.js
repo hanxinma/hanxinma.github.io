@@ -18,13 +18,25 @@ if (页面数据.根队列 === null || 页面数据.根队列 === undefined) {
 let 根队列 = 页面数据.根队列;
 var 答对总分数 = 页面数据.答对总分数;
 
+// ===== 选学题库（规则 36 / 注意的字 108 / 成字测试 63）=====
+// 这三套题原来是三个独立页面，现在搬进同一个练习区：换队列就是换题，
+// 题库文件是 ./xuexi_tiku.js，必须在引擎之前加载。
+let 题库数据 = (typeof window !== 'undefined' && window.汉心题库) || {};
+let 题库说明 = (typeof window !== 'undefined' && window.汉心题库说明) || {};
+let 当前题库名 = (页面数据 && 页面数据.题库名) || '';
+// 页面刷新后如果记着的是某个题库，就接着练那一套
+if (当前题库名 && 题库数据[当前题库名] && !(页面数据.根队列 && 页面数据.根队列.length)) {
+        根队列 = 题库数据[当前题库名];
+}
+
 
 window.addEventListener('beforeunload', saveData);
 window.addEventListener('pagehide', saveData);
 
 function saveData() {
         // 更新页面数据对象
-        页面数据 = { 根队列, 答对总分数 };
+        // 学过的字根也要一起存，不然每刷新一次「学习阶段」就从头再来一遍，答案一直亮着
+        页面数据 = { 根队列, 答对总分数, 学过的字根, 题库名: 当前题库名 };
         // 保存更新后的页面数据到本地存储
         localStorage.setItem(存储键, JSON.stringify(页面数据));
 
@@ -46,8 +58,9 @@ function 重置答对总分数() {
         答对总分数 = 0;
 }
 
-// 点击链接重置分数
-document.querySelectorAll('a').forEach(link => {
+// 点击「切换练习内容」的链接时把这一轮总分清零
+// 原来挂的是全站所有 <a>：点页脚、点“更多版本”、点规则视频都会把攒的分一起清掉，已收窄到真正切组的链接
+document.querySelectorAll('.link0, .link1, .link2, .link3, .link5, .link6, .link7, .linkGuize, .linkZhuyi, .linkChengzi').forEach(link => {
         link.addEventListener('click', function (event) {
                 重置答对总分数();
 
@@ -64,8 +77,12 @@ document.querySelectorAll('a').forEach(link => {
 let 链接列表 = document.querySelectorAll("[class*='link']");
 
 链接列表.forEach(链接 => {
+        // 「表上全字根」入口按钮的粗细交给 CSS 管，这里别用内联样式盖掉
+        if (链接.classList.contains('lp-choice--key')) return;
+
         链接.addEventListener('click', function () {
                 链接列表.forEach(链接 => {
+                        if (链接.classList.contains('lp-choice--key')) return;
                         链接.style.fontWeight = 'normal';
                 });
 
@@ -77,7 +94,7 @@ let 链接列表 = document.querySelectorAll("[class*='link']");
 
 if (localStorage.getItem('加粗链接索引') !== null) {
         let 加粗链接索引 = parseInt(localStorage.getItem('加粗链接索引'));
-        if (链接列表[加粗链接索引]) {
+        if (链接列表[加粗链接索引] && !链接列表[加粗链接索引].classList.contains('lp-choice--key')) {
                 链接列表[加粗链接索引].style.fontWeight = 'bold';
         } else {
                 console.log('加粗链接索引对应的链接不存在');
@@ -144,13 +161,10 @@ document.getElementById('打开文件按钮').addEventListener('click', function
                 const 读取器 = new FileReader();
                 读取器.onload = function () {
                         const 新字根 = 读取器.result;
-                        const 新根队列 = 新字根.split('\n').map(line => line.trim());
+                        const 新根队列 = 新字根.split('\n').map(line => line.trim()).filter(line => line !== '');
 
-                        // 更新根队列
-                        根队列 = 新根队列;
-
-                        显示当前根();
-                        显示所有根();
+                        // 换成文件里的队列（次数数组/学过记录一起重置，否则长度对不上）
+                        切换队列(新根队列);
                 };
                 读取器.readAsText(文件);
         });
@@ -207,9 +221,7 @@ let 当前索引 = 0;
 var link0Element = document.querySelector(".link0");
 if (link0Element) {
         link0Element.addEventListener("click", function () {
-                根队列 = [...根队列0];
-                显示当前根();
-                显示所有根();
+                切换队列(根队列0);
         });
 } else {
         console.log(".link0 元素不存在，无法添加跳转。");
@@ -219,9 +231,7 @@ if (link0Element) {
 var link2Element = document.querySelector(".link1");
 if (link2Element) {
         link2Element.addEventListener("click", function () {
-                根队列 = [...根队列1];
-                显示当前根();
-                显示所有根();
+                切换队列(根队列1);
         });
 } else {
         console.log(".link1 元素不存在，无法添加跳转。");
@@ -231,9 +241,7 @@ if (link2Element) {
 var link2Element = document.querySelector(".link2");
 if (link2Element) {
         link2Element.addEventListener("click", function () {
-                根队列 = [...根队列2];
-                显示当前根();
-                显示所有根();
+                切换队列(根队列2);
         });
 } else {
         console.log(".link 元素不存在，无法添加跳转。");
@@ -242,9 +250,7 @@ if (link2Element) {
 var link2Element = document.querySelector(".link3");
 if (link2Element) {
         link2Element.addEventListener("click", function () {
-                根队列 = [...根队列3];
-                显示当前根();
-                显示所有根();
+                切换队列(根队列3);
         });
 } else {
         console.log(".link 元素不存在，无法添加跳转。");
@@ -252,9 +258,7 @@ if (link2Element) {
 var link2Element = document.querySelector(".link5");
 if (link2Element) {
         link2Element.addEventListener("click", function () {
-                根队列 = [...根队列5];
-                显示当前根();
-                显示所有根();
+                切换队列(根队列5);
         });
 } else {
         console.log(".link 元素不存在，无法添加跳转。");
@@ -262,9 +266,7 @@ if (link2Element) {
 var link2Element = document.querySelector(".link6"); //规则
 if (link2Element) {
         link2Element.addEventListener("click", function () {
-                根队列 = [...根队列6];
-                显示当前根();
-                显示所有根();
+                切换队列(根队列6);
         });
 } else {
         console.log(".link 元素不存在，无法添加跳转。");
@@ -273,9 +275,7 @@ if (link2Element) {
 var link2Element = document.querySelector(".link7"); // 字元
 if (link2Element) {
         link2Element.addEventListener("click", function () {
-                根队列 = [...根队列7];
-                显示当前根();
-                显示所有根();
+                切换队列(根队列7);
         });
 } else {
         console.log(".link 元素不存在，无法添加跳转。");
@@ -433,6 +433,8 @@ else {
 // let 听写模式 = "关";
 let 动画标记 = true;
 document.getElementById("听写按钮").addEventListener("click", function () {
+        // 选学题库没有语音，听写模式开了也只是把题面换成 🐉 却不出声，干脆不响应
+        if (当前题库名) return;
         听写模式 = 听写模式 === "关" ? "开" : "关";
         显示当前根();
 
@@ -444,11 +446,27 @@ document.getElementById("听写按钮").addEventListener("click", function () {
 // 显示当前根
 function 显示当前根() {
         if (!根队列 || !根队列.length) return;
+        let 当前根显示 = document.getElementById("当前根显示");
+        let 输入框 = document.getElementById("用户输入");
+        // 选学题库是一次性测试：做完就停在「做完了」，不回头看第一题
+        if (当前题库名 && 当前索引 >= 根队列.length) {
+                if (当前根显示) 当前根显示.innerHTML = '✓';
+                if (输入框) {
+                        输入框.value = "";
+                        输入框.disabled = true;
+                        输入框.placeholder = "这一套做完了，点上面入口再练一遍";
+                }
+                更新学习提示();
+                return;
+        }
         // 切换练习内容（双拼/字根/全表…）时，进度索引可能超出新队列长度，越界就先回到第一题
         if (当前索引 < 0 || 当前索引 >= 根队列.length) {
                 当前索引 = 0;
         }
-        let 当前根显示 = document.getElementById("当前根显示");
+        if (输入框) {
+                if (输入框.disabled) 输入框.disabled = false;
+                if (输入框.placeholder.indexOf("做完了") >= 0) 输入框.placeholder = "在这里打字母，打对自动下一题";
+        }
         // 判断动画标记是否被设置，如果设置则不执行动画
         if (动画标记) {
                 当前根显示.classList.remove('slideFromLeftAnimation');
@@ -464,7 +482,242 @@ function 显示当前根() {
 
 
         }
+        更新学习提示();
 }
+
+
+// ===== 学习阶段：先看答案照着打一遍，打对过才隐藏答案进入默写 =====
+// 思路参考「字根练习-核心代码」：第一次遇到哪一条，答案就跟着亮出来，
+// 打过一次才收起来；答错了但还不熟，就退回学习态再亮一次。
+// 跟那份代码不同的地方：我们题库小（三十来条），所以不做间隔重复那一套，
+// 一遍扫过去就直接进默写，答对一次就算学会，不会拖。
+let 学习提示盒 = null;
+// 按住空格（或点一下提示条）偷看的那个题：松手、再点一下、或者换到下一题，就自动失效
+let 偷看的项 = null;
+let 偷看定时器 = null;
+// 选学题库里「刚答错的那一题」，用来把理由留在屏幕上（换题就清）
+let 答错的项 = null;
+
+function 偷看答案(开) {
+        if (!根队列 || !根队列.length) return;
+        // 三套选学题是考试式：不亮答案，答错才讲理由
+        if (当前题库名 && 开) return;
+        if (偷看定时器) {
+                clearTimeout(偷看定时器);
+                偷看定时器 = null;
+        }
+        偷看的项 = 开 ? (根队列[当前索引] || null) : null;
+        更新学习提示();
+}
+
+function 取字根答案(项) {
+        if (!项) return '';
+        let 段 = 项.split("\t");
+        return (段[1] || '').trim();
+}
+
+// 第三段是「为什么这么取」的说明，只有选学题库（规则/注意的字/成字测试）才有
+function 取字根说明(项) {
+        if (!项) return '';
+        let 段 = 项.split("\t");
+        return (段.slice(2).join("\t") || '').trim();
+}
+
+function 学过次数(项) {
+        if (!项 || !学过的字根) return 0;
+        return Object.prototype.hasOwnProperty.call(学过的字根, 项) ? 学过的字根[项] : 0;
+}
+
+function 已过第一遍的条数() {
+        let 数 = 0;
+        for (let i = 0; i < 根队列.length; i++) {
+                if (学过次数(根队列[i]) > 0) 数++;
+        }
+        return 数;
+}
+
+function 建学习提示盒() {
+        if (学习提示盒 && document.body.contains(学习提示盒)) return 学习提示盒;
+        let 根显示 = document.getElementById("当前根显示");
+        if (!根显示 || !根显示.parentNode) return null;
+        // 这一块要单独占一行：容器 .container2 是 flex + wrap，给个 100% 基准它就换行了
+        学习提示盒 = document.createElement("div");
+        学习提示盒.className = "学习提示";
+        学习提示盒.style.cssText = "flex:0 0 100%;width:100%;box-sizing:border-box;" +
+                "margin:12px auto 0;display:flex;flex-wrap:wrap;align-items:center;" +
+                "justify-content:center;gap:8px 10px;text-align:center;";
+        let 参照 = document.getElementById("错误消息二") || 根显示;
+        参照.parentNode.insertBefore(学习提示盒, 参照.nextSibling);
+
+        // 手机上没有 Ctrl：点一下提示条也能偷看，点第二下收起
+        学习提示盒.addEventListener('click', function () {
+                let 项 = 根队列[当前索引];
+                if (!项 || 学过次数(项) === 0) return;   // 学习态本来就亮着答案，不用点
+                if (偷看的项 === 项) {
+                        偷看答案(false);
+                } else {
+                        偷看答案(true);
+                        偷看定时器 = setTimeout(function () { 偷看答案(false); }, 4000);
+                }
+        });
+        return 学习提示盒;
+}
+
+function 更新学习提示() {
+        let 盒 = 建学习提示盒();
+        if (!盒) return;
+
+        let 当前项 = 根队列[当前索引];
+        let 答案 = 取字根答案(当前项);
+        let 总数 = 根队列.length;
+
+        // ===== 选学题库：考试式，不亮答案。答对进下一题，答错才给理由 =====
+        // 这一段要放在「没有当前项就藏起来」之前：整套做完时当前项是空的，但还得显示「做完了」
+        if (当前题库名) {
+                let 题型 = 题库说明[当前题库名] || '';
+                let 题型样式 = "flex:1 0 100%;font-size:16.5px;line-height:1.7;font-weight:600;" +
+                        "color:var(--lp-text2,#475569);padding:0 8px;";
+                let 理由样式 = "flex:1 0 100%;max-width:560px;margin-top:2px;padding:10px 14px;" +
+                        "border-radius:12px;border:1px solid #fecaca;background:#fff5f5;" +
+                        "font-size:17px;line-height:1.8;color:var(--lp-text,#0f172a);text-align:left;";
+                let 小标样式 = "display:inline-block;padding:3px 10px;border-radius:999px;font-size:12.5px;" +
+                        "font-weight:700;line-height:1.8;white-space:nowrap;" +
+                        "color:var(--lp-brand,#1d4ed8);background:var(--lp-soft,#eef4ff);" +
+                        "border:1px solid var(--lp-line,#dbe5f5);";
+
+                // 整套做完：不再出题，也不绕回第一题
+                if (当前索引 >= 总数) {
+                        盒.innerHTML = '<span style="' + 小标样式 + '">这一套 ' + 总数 + ' 题做完了</span>'
+                                + '<div style="' + 题型样式 + '">想再来一遍，就点上面 ③ 里这一套的入口</div>';
+                        盒.style.display = "flex";
+                        return;
+                }
+
+                let 头部 = '<span style="' + 小标样式 + '">第 ' + (当前索引 + 1) + '/' + 总数 +
+                        ' 题 · 答对自动下一题</span>';
+                if (题型) 头部 += '<div style="' + 题型样式 + '">' + 题型 + '</div>';
+                if (答错的项 === 当前项) {
+                        let 说明 = 取字根说明(当前项);
+                        // 只给文字理由：字母答案不再显示，不然这题就等于永久给答案了
+                        头部 += '<div style="' + 理由样式 + '">'
+                                + '<b style="color:#dc2626">答错了</b>'
+                                + '<br>' + (说明 || '这道题暂时没有附取码理由。')
+                                + '</div>';
+                }
+                盒.innerHTML = 头部;
+                盒.style.display = "flex";
+                return;
+        }
+
+        // 听写模式本来就是要靠听的，不能把答案亮出来
+        if (!当前项 || !答案 || window.听写模式 === "开") {
+                盒.style.display = "none";
+                盒.innerHTML = "";
+                return;
+        }
+
+        let 已过 = 已过第一遍的条数();
+        let 标签文字;
+        let 要显示答案 = false;
+        let 偷看中 = 偷看的项 && 偷看的项 === 当前项;
+
+        if (学过次数(当前项) === 0) {
+                标签文字 = "第 1 遍 " + 已过 + "/" + 总数 + " · 看答案照着打";
+                要显示答案 = true;
+        } else if (偷看中) {
+                标签文字 = "偷看中 " + 已过 + "/" + 总数 + " · 松开空格（或再点）收起";
+                要显示答案 = true;
+        } else if (已过 >= 总数) {
+                标签文字 = "第一遍过完 " + 已过 + "/" + 总数 + " · 按住空格偷看";
+        } else {
+                标签文字 = "默写 " + 已过 + "/" + 总数 + " · 按住空格偷看";
+        }
+
+        let 可点 = 学过次数(当前项) > 0;   // 默写/偷看态都可以点，点一下看、再点一下收起（手机没有空格）
+        let 标签样式 = "display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;" +
+                "font-weight:700;line-height:1.8;white-space:nowrap;" +
+                "color:var(--lp-brand,#1d4ed8);background:var(--lp-soft,#eef4ff);" +
+                "border:1px solid var(--lp-line,#dbe5f5);" +
+                (可点 ? "cursor:pointer;user-select:none;" : "");
+        // 答案做成「键帽」的样子：一看就知道这是要按的键，而不是又一行说明文字
+        let 键帽样式 = "display:inline-flex;align-items:center;justify-content:center;" +
+                "min-width:54px;height:52px;padding:0 16px;box-sizing:border-box;" +
+                "border-radius:13px;border:1px solid var(--lp-line,#c7d7f5);border-bottom-width:3px;" +
+                "background:var(--lp-card,#fff);color:var(--lp-brand,#1d4ed8);" +
+                "font-size:26px;font-weight:800;letter-spacing:3px;text-indent:3px;" +
+                "box-shadow:0 1px 2px rgba(15,23,42,.06);";
+        let 说明样式 = "flex:1 0 100%;font-size:12.5px;line-height:1.75;" +
+                "color:var(--lp-text3,#64748b);padding:0 6px;";
+
+        盒.innerHTML = '<span style="' + 标签样式 + '">' + 标签文字 + '</span>'
+                + (要显示答案 ? '<span style="' + 键帽样式 + '">' + 答案 + '</span>' : '');
+        // 注意：这里要写回 flex，不能写 ""，写 "" 会把上面的 display:flex 一起清掉，布局就散了
+        盒.style.display = "flex";
+}
+
+
+// ===== 切换练习内容：换组时把对应次数、当前索引归零 =====
+// 原来的写法是每个 link 各写一遍 `根队列 = [...根队列N]`，但没重置 对应次数队列，
+// 换组后两个数组长度对不上，后移() 会把次数插到错位置，出现「明明打对了却反复出」。
+// 注意：学过的记录不再清空——题库多了以后，一清就会把别的组/别的题库的进度一起抹掉。
+function 重置学习状态() {
+        对应次数队列 = Array(根队列.length).fill(0);
+        当前索引 = 0;
+        答错的项 = null;
+        偷看的项 = null;
+}
+
+function 切换队列(新队列, 题库名) {
+        if (!新队列 || !新队列.length) return;
+        let 和现在一样 = 新队列.length === 根队列.length &&
+                新队列.every(function (项, i) { return 项 === 根队列[i]; });
+        根队列 = [...新队列];
+        当前题库名 = 题库名 || '';
+        // 同一套题再点一次（已经做完、或停在中间），就从头重来一遍
+        if (!和现在一样 || (当前题库名 && 当前索引 >= 根队列.length)) 重置学习状态();
+        显示当前根();
+        显示所有根();
+        计算学习进度();
+        更新组标签();
+}
+
+// 练习区上方那个小标签：平时写「字根组」，换成选学题就写「题库」
+function 更新组标签() {
+        let 前缀 = document.querySelector('.lp-seg--zg > span');
+        if (前缀) 前缀.textContent = 当前题库名 ? '题库' : '字根组';
+        // 三套选学题没有语音，也没有音效开关：整套就是「打字—对错—下一题」，开关留着反而多余
+        let 开关条 = document.querySelector('.lp-switchbar');
+        if (开关条) 开关条.style.display = 当前题库名 ? 'none' : '';
+        // 练习区那行提示也跟着换：题库是考试式的，没有「照着打一遍」也没有偷看
+        let 提示 = document.querySelector('.lp-train-hint');
+        if (提示) {
+                if (!提示.getAttribute('data-默认')) 提示.setAttribute('data-默认', 提示.textContent.trim());
+                提示.textContent = 当前题库名
+                        ? '答对下一题；答错给你一句理由，打对再往下'
+                        : 提示.getAttribute('data-默认');
+        }
+}
+
+// 选学题库：点一下就把练习区换成那一套题
+function 换选学题库(名) {
+        let 库 = 题库数据[名];
+        if (!库 || !库.length) {
+                console.warn('没有这个题库：' + 名);
+                return;
+        }
+        切换队列(库, 名);
+        saveData();
+}
+
+// 三套选学题对应的入口按钮（在 ③ 卡片里）
+[['.linkGuize', '规则'], ['.linkZhuyi', '注意的字'], ['.linkChengzi', '成字测试']].forEach(function (对) {
+        let 按钮 = document.querySelector(对[0]);
+        if (!按钮) return;
+        按钮.addEventListener('click', function (event) {
+                if (event) event.preventDefault();
+                换选学题库(对[1]);
+        });
+});
 
 
 
@@ -476,15 +729,31 @@ document.addEventListener("keydown", function (event) {
         }
 });
 
-// 添加按下键时的操作，只添加一次事件监听器
+// 按住空格 = 偷看答案（默写态才有用）；听写模式下空格只是把 🐉 换回字根
+// 注意：这里只做「看」，不判题——偷看不扣分、不算答错，看完照样按正常规则判对错
 document.addEventListener('keydown', function (event) {
-        if (event.key === 'Control') {
-                // if (event.key === 'Alt' || event.key === 'Control') {
+        if (event.code !== 'Space') return;
+        // 打开文件那个对话框里的输入框还要能用空格，放过它
+        if (event.target && event.target.closest && event.target.closest('#dialog')) return;
+        // 空格别去滚页面，也别在答案框里打出一个空格
+        event.preventDefault();
+        if (window.听写模式 === "开") {
                 显示当前根();
-                let 当前根显示 = document.getElementById("当前根显示");
-
-                当前根显示.innerHTML = 根队列[当前索引].split("\t")[0];
+        } else {
+                偷看答案(true);
+                显示当前根();
         }
+});
+
+document.addEventListener('keyup', function (event) {
+        if (event.code !== 'Space') return;
+        if (event.target && event.target.closest && event.target.closest('#dialog')) return;
+        偷看答案(false);
+});
+
+// 按住空格时切走窗口，keyup 收不到，回来别一直亮着答案
+window.addEventListener('blur', function () {
+        偷看答案(false);
 });
 
 function 切换字根动画状态() {
@@ -899,13 +1168,9 @@ if (自动模块开关 === "开") {
 
         var autoHide = true;
         function 显示正确消失功能函数(correctAnswer2) {
-                错误消息二.innerText = "," + correctAnswer2;
-                setTimeout(function () {
-                        if (autoHide) {
-                                错误消息二.innerText = "";
-                        }
-                }, 1500);
-
+                // 答案改由「学习提示」区统一显示（第一遍才亮，打过一次就收起来），
+                // 这里不再往 错误消息二 里塞 ",答案"，免得同一个答案出现两遍
+                错误消息二.innerText = "";
         }
 
         // function 显示正确消失功能函数错误消息三(correctAnswer2) {
@@ -949,13 +1214,16 @@ let 学习开关 = "关";
 let 学习次数 = 0;
 let 连续学习次数 = 0;
 
-let 学过的字根 = {};
+// 学过记录：{ "字根整行": 打对过几次 }，跟着页面数据一起存（见 saveData）
+let 学过的字根 = (页面数据 && 页面数据.学过的字根) || {};
 
 错误显示消失函数('加载进度...');
 
 let 判断答案长度的值; 
 
 function 检查答案() {
+        // 整套题已经做完，输入框里再敲字也不判题，也不会因为 index 越界而报错
+        if (!根队列 || !根队列[当前索引]) return;
         if (自动模式 === "开") {
                 用户输入 = document.getElementById("用户输入").value;  // 自动模式启用这个，let -
         } else {
@@ -979,7 +1247,9 @@ function 检查答案() {
 
         if (用户输入 === 正确答案) {
            
-                判断答案长度的值 = 根队列[当前索引+1].split("\t")[1].length; // 再次提前更新下个全局变量
+                判断答案长度的值 = 正确答案.length;
+                // 原写法取「下一个位置」的答案长度：队列只剩一条时会直接报错，
+                // 而且后移之后下一题并不是 index+1，长度常对不上，自动提交就会提前/滞后，已改成实时取当前题
 
                 // 显示答对的计数复位();
 
@@ -1013,8 +1283,12 @@ function 检查答案() {
 
 
 
-                计算并执行后移(对应次数队列, 当前索引);
-
+                // 三套选学题是单遍测试：答对就往后走一题，不把题塞回队列，永远不回头重复
+                if (当前题库名) {
+                        当前索引 = Math.min(当前索引 + 1, 根队列.length);
+                } else {
+                        计算并执行后移(对应次数队列, 当前索引);
+                }
 
                 // ---自动模块
                 if (自动模块开关 === "开") {
@@ -1098,13 +1372,25 @@ function 检查答案() {
                 }
 
                 对应次数队列[当前索引] = 0;
+
+                // 答错但还没练熟（只打对过 1 次）→ 退回学习态，答案再亮一遍，重新来
+                // 选学题库没有学习态，答错只是讲理由，别把已经答对过的记录删掉
+                if (!当前题库名 && 根队列[当前索引] && 学过次数(根队列[当前索引]) === 1) {
+                        delete 学过的字根[根队列[当前索引]];
+                }
+
                 setTimeout(function () {
                         document.getElementById("用户输入").value = "";
                 }, 200);
                 // 错误消息.innerText = " " + 正确答案;
-                // 将正确答案显示在页面上
+                // 将正确答案显示在页面上的那行红字：选学题库改由「答错理由」那块统一说
                 错误声();
-                错误显示消失函数(正确答案);
+                if (当前题库名) {
+                        答错的项 = 根队列[当前索引];
+                } else {
+                        错误显示消失函数(正确答案);
+                }
+                更新学习提示();
 
                 // 显示正确消失功能函数错误消息三(正确解释)
                 执行学过减分一显示学过减分效果();
@@ -1129,7 +1415,30 @@ function 检查答案() {
 
 显示当前根();
 显示所有根();
-document.getElementById("用户输入").focus(); // 页面加载时将焦点设置在输入框上  let 输入内容 = event.target.value.trim();
+计算学习进度();
+更新组标签();
+// 页面加载时把光标放进输入框，但不许浏览器把页面滚到输入框那里
+// （学习页顶部有学习路径，一进来就跳到底部会让人找不到该学什么）
+document.getElementById("用户输入").focus({ preventScroll: true });
+
+// 点练习卡片里的任何地方（字根、提示、空白）都把光标送进答题框，不用非要去点那个小输入框；
+// 点卡片外面则取消焦点，手机顺手把键盘收起来，桌面也不会光标黏着不放。
+document.addEventListener('click', function (event) {
+        let 输入 = document.getElementById("用户输入");
+        if (!输入) return;
+        let 目标 = event.target;
+        if (!目标 || 目标.nodeType !== 1) return;
+
+        // 练习区域 = 当前装着练习区的那张卡片；老页面没有 .lp-step 就退到练习区容器
+        let 区 = 输入.closest('.lp-step') || 输入.closest('.lp-train') ||
+                输入.closest('.container2') || 输入.parentElement;
+
+        if (区 && 区.contains(目标)) {
+                if (document.activeElement !== 输入) 输入.focus({ preventScroll: true });
+        } else if (document.activeElement === 输入) {
+                输入.blur();
+        }
+});
 
 
 function 计算并执行后移(对应次数队列, 当前索引) {
@@ -1168,6 +1477,7 @@ var 允许播放 = true;
 var 上次播放时间二 = 0;
 
 function 播放鼓掌1() {
+        if (当前题库名) return; // 选学题库是纯测试，不鼓掌
         var 当前时间 = new Date().getTime();
         if (!允许播放 || 当前时间 - 上次播放时间二 < 600000) return;
         // if (!允许播放) return;
@@ -1180,6 +1490,7 @@ function 播放鼓掌1() {
 var 上次播放时间 = 0;
 
 function 播放鼓掌2() {
+        if (当前题库名) return; // 同上
         var 当前时间 = new Date().getTime();
         if (!允许播放 || 当前时间 - 上次播放时间 < 120000) return;
         var audio = new Audio('纯鼓掌.mp3');
@@ -1293,6 +1604,12 @@ function 学过减分() {
 function 执行学过减分一显示学过减分效果() {
         let 结果 = 学过减分(); // 调用函数并获取返回值
 
+        // 没分可减就别飘一个「－0」出来（选学题库经常是 0 分状态，飘出来只在添乱）
+        if (!结果.加分值三) {
+                document.getElementById('总分数').innerText = 结果.答对总分数.toFixed(0);
+                return;
+        }
+
         let 加分元素 = document.getElementById('加分值'); // 更新页面元素并添加动画效果
         加分元素.innerHTML = '<span class="加分样式">' + "－" + 结果.加分值三 + '</span>';
         加分元素.classList.add('动画效果');
@@ -1401,6 +1718,14 @@ function 连击加分函数() {
 
 function 夸奖函数(答对分数) {
         // document.getElementById('单分数').innerText = 答对分数;  // 将单分数更新到页面上
+        // 选学题库只夸一句，不说「鼓掌」「去更多功能里关」——这套题本来就没声音
+        if (当前题库名) {
+                let 词 = 答对分数 < 4 ? "加油" : 答对分数 < 7 ? "真棒" : 答对分数 < 10 ? "厉害" : "太棒了";
+                let 单分数 = document.getElementById('单分数');
+                if (单分数) { 单分数.innerText = 词; 单分数.style.color = "black"; }
+                消失夸奖();
+                return;
+        }
         if (答对分数 < 4) {
                 document.getElementById('单分数').innerText = "加油";
                 document.getElementById('单分数').style.color = "black";
@@ -1483,6 +1808,8 @@ function 切换语音() {
 }
 
 function 读取字根() {
+        // 三套选学题是纯文字测试，不朗读（它们的第三段是理由文字，念出来等于念答案）
+        if (当前题库名) return;
         if (启用语音) { // 只有在启用语音状态下才读取字根
                 let 当前字根 = 根队列[当前索引].split("\t")[2];
 
@@ -1520,6 +1847,7 @@ if (自动模式 === "开") {
                 更新正确答案();
         });
         function 更新正确答案() {
+                if (!根队列[当前索引]) { 判断答案长度的值 = 1; return; }
                 正确答案 = 根队列[当前索引].split("\t")[1];
                 判断答案长度的值 = 正确答案.length;
         }
@@ -1528,18 +1856,25 @@ if (自动模式 === "开") {
 
 
         document.addEventListener('input', function (event) {
-                if (event.target.value.length >= 判断答案长度的值) {
+                if (!根队列[当前索引]) return;
+                let 当前答案长度 = 取字根答案(根队列[当前索引]).length || 1;
+                if (event.target.value.length >= 当前答案长度) {
                         读取字根();
                 }
         });
 
         document.getElementById("用户输入").addEventListener("input", function (event) {
+                if (!根队列[当前索引]) return;
                 let 输入内容 = event.target.value.trim(); // 去除首尾空格
+                // 答案长度每一题都可能不一样（有的 1 位、有的 2 位），所以这里每次都按当前题现算，
+                // 不用 判断答案长度的值 那个「预判下一题」的缓存值
+                let 当前答案长度 = 取字根答案(根队列[当前索引]).length || 1;
 
                 if (输入内容 === "") {
-                        检查答案();
-                        读取字根();
-                } else if (输入内容.length >= 判断答案长度的值) {
+                        // 退格把输入框清空，是正常的改错动作，不该算答错
+                        return;
+                }
+                if (输入内容.length >= 当前答案长度) {
                         检查答案();
                 } //自动获取答案长度并自动判断
         });
@@ -1590,10 +1925,13 @@ function shuffleList() {
                 temporaryValue = 根队列[currentIndex];
                 根队列[currentIndex] = 根队列[randomIndex];
                 根队列[randomIndex] = temporaryValue;
-                显示当前根();
-                显示所有根();
-                检查答案();
         }
+        // 打乱后位置全变了，次数数组要跟着重置；原来这里还在循环里调 检查答案()，
+        // 等于每交换一次就替你交一次空答案、扣一次分，已去掉
+        对应次数队列 = Array(根队列.length).fill(0);
+        当前索引 = 0;
+        显示当前根();
+        显示所有根();
 
         var output = document.getElementById("output");
         output.innerHTML = 根队列.join("<br>");
@@ -1723,11 +2061,10 @@ document.getElementById('竞赛模式').onclick = function () {
 // document.getElementById('学习进度').innerText = 还有多少条未学.toFixed(0);
 
 function 计算学习进度() {
-        let 学过的字根数量 = Object.keys(学过的字根).length;
-        //     console.log("学过的字根数量:", 学过的字根数量);
+        // 只数「当前这一组」里学过的，不能拿整个学过表去减：题库有好几套，会算出负数
+        let 学过条数 = 根队列.filter(项 => 学过次数(项) > 0).length;
         let 原有队列长度 = 根队列.length;
-        //     console.log("原有队列长度:", 原有队列长度);
-        let 还有多少条未学 = 原有队列长度 - 学过的字根数量;
+        let 还有多少条未学 = 原有队列长度 - 学过条数;
 
         let 学习进度描述 = "学习进度:还有 " + (还有多少条未学.toFixed(0)) + " 条未学，共有 " + 原有队列长度 + " 条";
         document.getElementById('学习进度').innerText = 学习进度描述;
